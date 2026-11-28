@@ -1,5 +1,5 @@
 // Textos da página. Cada afirmação sobre o mundo aponta para uma fonte (cite) ou está marcada como hipótese.
-import { D, FLOOR, H_BACK, DIV_X0 } from './engineering.js';
+import { D, FLOOR, H_BACK, DIV_X0, PF, RAMP } from './engineering.js';
 
 const SRC = [
   ['serra', 'Serra terá comedouros e bebedouros para cães de rua (A Gazeta, 2019)', 'https://www.agazeta.com.br/es/gv/serra-tera-comedouros-e-bebedouros-para-caes-de-rua-0919'],
@@ -22,6 +22,17 @@ const SRC = [
   ['aca', 'Guia de cuidado de colônias (Alley Cat Allies): abrigo, porta, palha, piso elevado, comida longe do abrigo, água no frio', 'https://www.alleycat.org/wp-content/uploads/2014/10/ColonyCareGuide.pdf'],
   ['humane', 'Palha, não feno nem cobertor, em abrigo externo (Humane World for Animals)', 'https://humanepro.org/magazine/articles/fact-sheet-straw-outdoor-paws'],
   ['merck', 'Manual Merck Veterinário: fluidos de manutenção, 132 × massa^0,75 mL por dia para cães', 'https://www.merckvetmanual.com/emergency-medicine-and-critical-care/fluid-therapy/maintenance-fluid-plan-in-animals'],
+  ['tamu', 'Cat Food for Thought (Texas A&M College of Veterinary Medicine): taurina, ácido araquidônico e ração de cão para gatos', 'https://vetmed.tamu.edu/news/pet-talk/cat-food-for-thought'],
+  ['tufts', 'Cats are not small dogs: unique nutritional needs of cats (Tufts Cummings Veterinary Nutrition)', 'https://vetnutrition.tufts.edu/?p=9470'],
+  ['petlove', 'Cachorro pode comer ração de gato ou vice-versa? (Petlove)', 'https://www.petlove.com.br/dicas/cachorro-pode-comer-racao-de-gato-ou-vice-versa'],
+  ['wdj', 'The Best Dog Ramps (Whole Dog Journal): inclinação de 18 a 27° e superfície com tração', 'https://www.whole-dog-journal.com/lifestyle/dog-gear/the-best-dog-ramps/'],
+  ['nasapower', 'NASA POWER, dados meteorológicos diários por ponto: reanálise MERRA-2 (GMAO), grade de 0,5° por 0,625°', 'https://power.larc.nasa.gov/docs/methodology/data/sources/'],
+  ['bf', 'Cat Colony at Risk (Best Friends Animal Society): pontos de comida fora do caminho e escondidos da vista do público', 'https://bestfriends.org/node/547027'],
+  ['hw', 'Good Colonies Make Good Neighbors (Humane World for Animals): ponto de alimentação fixo e discreto, sobras retiradas em 30 a 60 minutos', 'https://humanepro.org/magazine/articles/good-colonies-make-good-neighbors'],
+  ['sac', 'How to Live With Cats (Cidade de Sacramento): abrigos escondidos mantêm os gatos seguros', 'https://www.cityofsacramento.gov/content/dam/portal/cdd/Animal-Care/pdf/How-To-Live-With-Cats.pdf'],
+  ['ameaca', 'Addressing Violent Threats Against Cats (Alley Cat Allies): polícia, provas, câmera, cartazes e vizinhos', 'https://alleycat.org/community-cat-care/stop-violent-threats-against-cats'],
+  ['veneno', 'Poison (Alley Cat Allies): prevenção e primeiros passos em caso de envenenamento', 'https://www.alleycat.org/Poison'],
+  ['sansao', 'Cartilha de maus-tratos (Ministério Público do RS): Lei 14.064/2020, reclusão de 2 a 5 anos para maus-tratos a cães e gatos', 'https://www.mprs.mp.br/media/areas/ambiente/arquivos/2a_ed_nov_2021_cartilha_maus_tratos.pdf'],
   ['inmet', 'INMET: Normais Climatológicas 1991–2020 (temperatura, precipitação, vento)', 'https://portal.inmet.gov.br/normais'],
   ['nbr', 'Mapa de isopletas da NBR 6123: V0 é a rajada de 3 s excedida uma vez em 50 anos, a 10 m do solo (Loredo-Souza et al., SciELO)', 'https://www.scielo.br/j/riem/a/ZtLjhFT9DztgcCKzX66D7HD/'],
 ];
@@ -46,19 +57,26 @@ export const chaptersFor = (K) => {
     { id: 'base', n: 'Base', spec: `Um palete PBR de 1,20 × 1,00 m sobre seis blocos de concreto deitados, mais uma extensão de ${cm(D.ext)} cm do lado direito, para o piso da comida. O piso fica a ${cm(FLOOR)} cm do chão.`,
       why: ['A Alley Cat Allies indica abrigo elevado do chão e cita paletes descartados como boa opção', 'aca', '. O palete PBR aguenta 1.200 kg apoiado só nas duas bordas de 1,00 m', 'abras', '.'],
       view: { cam: 'base', dims: true }, callouts: [['piso', `Piso a ${cm(FLOOR)} cm do chão`, 'r'], ['bloco', 'Bloco de concreto deitado', 'l']] },
+    { id: 'acesso', n: 'Rampa', spec: `Na frente da porta e do compartimento, ${cm(RAMP.w)} cm de largura. Sobe ${cm(RAMP.rise)} cm em ${cm(RAMP.run)} cm, a ${Math.round(RAMP.deg)}°. Oito tábuas de palete sobre quatro vigas, com ripas de pegada, e na frente um patamar plano de ${cm(RAMP.apron)} cm no chão. O topo fica na altura do piso de tábuas.`,
+      why: ['Guias de rampa para cães indicam de 18 a 27° de inclinação e uma superfície com tração', 'wdj', `. Quanto mais longa, mais suave: o ângulo sai da conta, altura do piso dividida pelo comprimento das tábuas. As faixas valem para cães; que gatos, filhotes e animais idosos a usem bem é hipótese de projeto: ninguém mediu.`],
+      view: { cam: 'acesso', dims: true }, callouts: [['rampa', `Rampa de ${Math.round(RAMP.deg)}°`, 'r'], ['rampaTopo', 'Topo na altura do piso', 'l']] },
     { id: 'abrigo', n: 'Abrigo', spec: `Lado esquerdo. ${cm(sh.w)} × ${cm(sh.d)} cm por dentro e ${cm(sh.h)} cm de altura, com palha seca no chão. Porta de ${cm(D.door.w)} × ${cm(D.door.h)} cm, ${cm(D.door.sill)} cm acima do piso, com cortina de tiras.`,
       why: [`Abrigo maior não é melhor: o calor escapa rápido`, 'aca', `. O tamanho segue as regras de guias de casinha para cães, que não são norma: 25% maior que o animal`, 'webmd', ` e porta com 3/4 da altura do ombro`, 'hepper', `. Para gatos, a Alley Cat Allies indica porta de 15 a 20 cm, para barrar animais maiores: com gatos, reduza a porta. Para a cama, use palha e não cobertor`, 'humane', ', como também orienta a Alley Cat Allies', 'aca', '.'],
       view: { cam: 'abrigo', inside: true }, callouts: [['palha', 'Palha seca no chão', 'r'], ['interior', `Por dentro: ${cm(sh.w)} × ${cm(sh.d)} cm`, 'r']] },
     { id: 'divisoria', n: 'Divisória', spec: 'Parede inteira, de frente a fundo, entre o abrigo e a comida.',
       why: ['A Alley Cat Allies orienta que a comida não fique perto demais do abrigo onde os gatos dormem', 'aca', '. A divisória põe essa distância dentro do mesmo volume. Que ela reduza brigas entre espécies é hipótese de projeto: ninguém mediu.'],
       view: { cam: 'divisoria', inside: true }, callouts: [['divisoria', 'Divisória inteira', 'r']] },
-    { id: 'comida', n: 'Comida e água', spec: `Lado direito. Compartimento fechado dos lados, atrás e em cima. Na frente, uma verga de ${cm(D.lintel)} cm do piso para cima: o animal entra por baixo. Água encostada na divisória e ração na parede direita, ${cm(D.tubeX.racao - D.tubeX.agua)} cm entre os tubos.`,
-      why: [`Chuva de lado não entra: há parede dos dois lados. De frente, a chuva só alcança a boca acima de ${Math.round(K.rainDeg)}° de inclinação, calculado na engenharia.`],
-      view: { cam: 'comida', inside: true }, callouts: [['verga', 'Verga: a frente fecha daqui para cima', 'l'], ['tampa', 'Tampa de trás: abasteça por aqui', 'r']] },
-    { id: 'tubos', n: 'Tubos de PVC', spec: `Cada um: tubo de 100 mm × ${cm(D.pipe.len)} cm, joelho de 90°, joelho de 45° e boca de 12 cm a 45°. Tampão azul na água e marrom na ração. Abastecimento pela tampa de trás.`,
-      why: ['Comedouros e bebedouros de cano de PVC de 100 mm já são usados em vários municípios', 'guarulhos', '. A ração desce conforme o animal come; na água, o vácuo no alto do tubo segura o nível na boca.'],
-      view: { cam: 'tubos', inside: true }, callouts: [['agua', 'Boca da água', 'l'], ['boca', 'Boca da ração', 'r'], ['enchaAgua', 'Tampão azul: água', 'l'], ['enchaRacao', 'Tampão marrom: ração', 'r']] },
-    { id: 'telhado', n: 'Telhado e placa', spec: `Duas telhas de 1,53 m, uma inteira e outra cortada com ${cm(D.roof.cutW)} cm, sobre duas terças, caindo ${K.roofDeg}° para o fundo. Na frente, a placa “Pet comunitário”.`,
+    { id: 'comida', n: 'Comida e água', spec: `Lado direito. Compartimento fechado dos lados, atrás e em cima. Na frente, uma verga de ${cm(D.lintel)} cm do palete para cima: o animal entra por baixo e pisa num piso de ${D.tray.boards} tábuas soltas. Água encostada na divisória e ração na parede direita, ${cm(D.tubeX.racao - D.tubeX.agua)} cm entre os tubos.`,
+      why: [`Chuva de lado não entra: há parede dos dois lados. De frente, a chuva só alcança a boca acima de ${Math.round(K.rainDeg)}° de inclinação, calculado na engenharia. O piso de tábuas soltas fecha as frestas do palete: ração e respingos não caem por baixo, e cada tábua sai para lavar. Que as frestas de ${Math.round(D.tray.gap * 1000)} mm deixem a água escorrer é hipótese de projeto: ninguém mediu.`],
+      view: { cam: 'comida', inside: true }, callouts: [['verga', 'Verga: a frente fecha daqui para cima', 'l'], ['bandeja', 'Piso de tábuas soltas', 'r']] },
+    { id: 'tubos', n: 'Tubos de PVC', spec: `Cada um: tubo de 100 mm × ${cm(D.pipe.len)} cm e um bocal, que é o joelho de 90°, o pedaço de 6 cm, o joelho de 45° e a boca de 12 cm a 45°, colados. O tubo só encaixa no bocal, com anel de borracha. Tampão azul na água, marrom na ração.`,
+      why: ['Comedouros e bebedouros de cano de PVC de 100 mm já são usados em vários municípios', 'guarulhos', '. A ração desce conforme o animal come; na água, o vácuo no alto do tubo segura o nível na boca. Por isso o tampão azul não se abre: a água entra pela ponta de baixo, com o tubo de cabeça para baixo e o bocal tirado.'],
+      aviso: { t: 'Ração de gato e ração de cão não se trocam. A estação leva uma só, a da espécie que ela atende, escrita na placa.', href: '#racao', a: 'Qual ração pôr' },
+      view: { cam: 'tubos', inside: true }, callouts: [['agua', 'Boca da água', 'l'], ['boca', 'Boca da ração', 'r'], ['enchaAgua', 'Tampão azul: fica fechado', 'l'], ['enchaRacao', 'Tampão marrom: ração', 'r']] },
+    { id: 'abastecer', n: 'Abastecer', spec: `Tudo pela tampa de trás, que abre inteira para baixo e vira prateleira. O cuidador fica de pé, atrás, sem passar a mão pela frente. A ração entra pelo tampão marrom, a ${cm(K.capTop)} cm do chão, com ${cm(K.fillGap)} cm de folga até a telha. A água entra por baixo: o tubo sai, vira de cabeça para baixo e volta cheio.`,
+      why: [`Na água, o vácuo só se forma com o tubo cheio e fechado em cima, e com a boca aberta a água só sobe até a altura da boca. Por isso o tubo sai com o bocal, apoiado de cabeça para baixo no tampão azul, que fica fechado. Tire o bocal, encha pela ponta aberta, que tem 96 mm e serve de funil, encaixe o bocal, vire e ponha no lugar. Cada tubo leva cerca de ${K.waterL.toFixed(1).replace('.', ',')} kg de água. Que o tubo cheio vire sem perder quase nada e que o bocal saia à mão são hipóteses de projeto: confira na primeira montagem.`],
+      view: { cam: 'abastecer', inside: true, open: true }, callouts: [['dobradica', 'Tampa abre para baixo', 'r'], ['junta', 'Aqui o bocal sai do tubo', 'l'], ['enchaRacao', 'Ração: tampão marrom', 'r']] },
+    { id: 'telhado', n: 'Telhado e placa', spec: `Duas telhas de 1,53 m, uma inteira e outra cortada com ${cm(D.roof.cutW)} cm, sobre duas terças, caindo ${K.roofDeg}° para o fundo. Na frente, a placa “Pet comunitário”, com cuidador, contato e a ração usada.`,
       why: ['A telha de 6 mm pede no mínimo 5° de inclinação', 'catond', '. A água cai atrás, longe da porta e da comida. A placa com contato segue o que a lei de São José dos Campos pede', 'sjc', '.'],
       view: { cam: 'telhado' }, callouts: [['beiral', `Beiral de ${cm(K.eave.front)} cm`, 'r'], ['queda', `Cai ${K.roofDeg}° para o fundo`, 'l'], ['placa', 'Placa do cuidador', 'r']] },
   ];
@@ -68,18 +86,19 @@ export const stepsFor = () => {
   const cm = (m) => Math.round(m * 100);
   return [
     ['Escolha o lugar e o cuidador', 'Fora da enxurrada e sem atrapalhar a calçada. Vire a frente para o lado oposto ao vento com chuva, como explica a seção Sua cidade. Veja a lei do seu município: em São José dos Campos há cadastro e placa obrigatórios. Confirme quem vai cuidar.'],
-    ['Monte a base', `Nivele 6 blocos de concreto deitados, em três pares: um sob cada borda de 1,00 m do palete e um sob a ponta da extensão. Apoie o palete. Parafuse na lateral dele duas vigas de ${cm(D.ext)} cm, tiradas do segundo palete, apoie-as no último par de blocos e feche o piso com duas tábuas. O piso fica a ${cm(FLOOR)} cm do chão.`],
-    ['Levante as paredes', `Prumos de caibro de ${cm(D.box.hF)} cm na frente e ${cm(H_BACK)} cm no fundo. Feche com tábuas de palete na horizontal, bem juntas: frente do abrigo com a porta de ${cm(D.door.w)} × ${cm(D.door.h)} cm, laterais, fundo do abrigo e a divisória a ${cm(DIV_X0 - D.box.x0)} cm da esquerda. Na frente do compartimento da comida, só a verga, de ${cm(D.lintel)} cm do piso para cima.`],
+    ['Monte a base', `Nivele 6 blocos de concreto deitados, em três pares: um sob cada borda de 1,00 m do palete e um sob a ponta da extensão. Apoie o palete. Parafuse na lateral dele duas vigas de ${cm(D.ext)} cm, tiradas de um palete desmontado, apoie-as no último par de blocos e feche o piso com duas tábuas. O piso fica a ${cm(FLOOR)} cm do chão.`],
+    ['Levante as paredes', `Prumos de caibro de ${cm(D.box.hF)} cm na frente e ${cm(H_BACK)} cm no fundo. Feche com tábuas de palete na horizontal, bem juntas: frente do abrigo com a porta de ${cm(D.door.w)} × ${cm(D.door.h)} cm, laterais, fundo do abrigo e a divisória a ${cm(DIV_X0 - D.box.x0)} cm da esquerda. Na frente do compartimento da comida, só a verga, de ${cm(D.lintel)} cm do palete para cima.`],
+    ['Piso do compartimento e rampa', `No compartimento da comida, apoie ${D.tray.boards} tábuas de ${cm(D.tray.w)} cm lado a lado sobre o palete e a extensão: é um piso solto, a ${cm(PF)} cm acima do palete, que sai para lavar. Na frente, parafuse quatro vigas cortadas na inclinação e, sobre elas, oito tábuas de 1,40 m com ${Math.round(RAMP.gap * 1000)} mm entre elas e quatro ripas de pegada. Antes da rampa, deite cinco tábuas no chão como patamar. O topo da rampa fica na altura do piso de tábuas e ela sobe ${cm(RAMP.rise)} cm em ${cm(RAMP.run)} cm, a ${Math.round(RAMP.deg)}°.`],
     ['Forro e isolamento', `Forro do abrigo a ${cm(D.ceil)} cm do piso. Em lugar frio, isole paredes e base, e use palha seca no chão, não cobertor.`],
-    ['Corte e monte os tubos', `Do tubo de 3 m saem 2 pedaços de ${cm(D.pipe.len)} cm, 2 de 6 cm e 2 de 12 cm. Cada conjunto: joelho de 90°, pedaço de 6 cm, joelho de 45° e boca de 12 cm. Não cole o tampão de cima. Prenda os tubos com fita perfurada em duas travessas parafusadas na divisória e na parede direita.`],
+    ['Corte e monte os tubos', `Do tubo de 3 m saem 2 pedaços de ${cm(D.pipe.len)} cm, 2 de 6 cm e 2 de 12 cm. Cada bocal: joelho de 90°, pedaço de 6 cm, joelho de 45° e boca de 12 cm, colados. O tubo só encaixa no joelho de 90°, com anel de borracha, sem colar. Não cole o tampão de cima. Prenda os tubos com cintas de fecho rápido em duas travessas parafusadas na divisória e na parede direita.`],
     ['Tampa de trás e telhado', `O fundo do compartimento é uma tampa com 2 dobradiças embaixo e 1 ferrolho em cima. Parafuse um caibro em cima da parede da frente e outro em cima da do fundo. Corte a segunda telha com ${cm(D.roof.cutW)} cm de largura, com serra circular e disco de vídea, de máscara e óculos. Parafuse as duas nas terças, na crista da onda, com 5 cm de recobrimento.`],
-    ['Abasteça e identifique', 'Abra a tampa de trás. Água: tampe a boca, encha pelo tampão azul, feche bem e destampe a boca. Ração: pelo tampão marrom. Feche o ferrolho e ponha a placa com nome e contato do cuidador.'],
+    ['Abasteça e identifique', 'Abra a tampa de trás. Ração: pelo tampão marrom, só a da espécie que a estação atende. Água: solte as cintas, tire o tubo com o bocal, apoie de cabeça para baixo no tampão azul, tire o bocal, encha pela ponta aberta, encaixe o bocal, vire e ponha no lugar. Nunca abra o tampão azul. Feche o ferrolho e preencha a placa com o nome e o contato do cuidador e a ração usada, gatos ou cães.'],
   ];
 };
 
 export const ROUTINE = [
   ['Todo dia', 'Complete a água, escove a boca do bebedouro e confira a ração. Recolha ração molhada ou espalhada.'],
-  ['Toda semana', 'Esvazie e lave o tubo de água com escova de cabo longo. Confira fitas, dobradiças e ferrolho.'],
+  ['Toda semana', 'Esvazie e lave o tubo de água com escova de cabo longo. Confira cintas, dobradiças, ferrolho e a rampa. Tire as tábuas do piso e lave.'],
   ['Todo mês', 'Procure pregos soltos, farpas e tábuas podres, e confira os parafusos da telha.'],
   ['Sempre', 'Calçada livre para pedestres, nada de comida dentro do abrigo e contato da placa atualizado.'],
 ];
@@ -114,3 +133,43 @@ export const ROLES = [
   ['Médico-veterinário', 'revise o tamanho do abrigo, da porta e a rotina de limpeza.'],
   ['Quem programa', 'melhore o modelo 3D e o código, que são abertos.'],
 ];
+
+/** Seção "Qual ração pôr": para quem lê e para quem vai cuidar da estação. */
+export const RACAO = {
+  lead: 'Cada estação leva uma ração só, a da espécie que ela atende. Ração de gato e ração de cão não são intercambiáveis.',
+  pontos: [
+    ['Gatos', ['O gato não produz taurina nem ácido araquidônico e precisa deles na comida', 'tamu', '. Ração de cão pode não trazer o bastante, e o gato precisa de mais proteína que o cão', 'tufts', '. Um pouco, de vez em quando, provavelmente é seguro. Só ração de cão, por muito tempo, não.', 'tamu']],
+    ['Cães', ['Ração de gato não é tóxica para o cão, mas o consumo constante desequilibra a dieta e engorda', 'petlove', '.']],
+    ['Outros animais', ['Use só a ração feita para a espécie, como diz a embalagem. Para qualquer outro animal, pergunte a um veterinário antes de abastecer. O projeto não define ração para outras espécies.']],
+  ],
+  cuidador: [
+    ['Escolha antes de instalar', 'Veja quem aparece no lugar, gatos, cães ou os dois, e decida com um veterinário ou uma ONG da região. Onde vêm os dois, o projeto não define qual ração usar.'],
+    ['Escreva na placa', 'A placa tem a linha “Ração para:”. Quem passa e quem for abastecer no seu lugar vê qual é.'],
+    ['Não misture', 'Troque a ração só esvaziando o tubo. Ração molhada ou estragada sai na hora.'],
+    ['Abasteça só com a ração indicada', 'Quem quiser ajudar avisa o cuidador antes, em vez de pôr outra ração no tubo.'],
+  ],
+};
+
+/** Seção "Onde instalar e como proteger". */
+export const LOCAL = {
+  lead: 'O lugar decide se a estação dura. Escolha um ponto onde os animais já estão, longe de risco e perto de quem vai cuidar.',
+  onde: [
+    ['Dentro do território dos animais', ['Uma estação fixa num lugar discreto dentro da área onde eles já vivem, como atrás de prédios ou no quintal, e não na frente das casas', 'hw', '. Se atrair gente que reclama, mover um pouco pode resolver.', 'hw']],
+    ['Fora do caminho e da enxurrada', ['Fora da calçada e do trânsito de carros e pessoas. A lei de São José dos Campos pede casinhas que não atrapalhem pedestres e veículos', 'sjc', '. Terreno firme e plano, onde a água da chuva não escorre.']],
+    ['Com permissão', ['Peça autorização do dono do terreno ou da prefeitura e confira a lei do município: há cidades que exigem cadastro do tutor e placa', 'sjc', '. Explique que os animais já estão ali e que alguém vai cuidar.', 'hw']],
+    ['De costas para a chuva', ['Vire a frente para o lado oposto ao vento com chuva, como em Sua cidade.']],
+  ],
+  risco: 'Nenhum desenho impede que alguém ponha veneno na ração ou na água, porque a boca precisa estar aberta para o animal comer. O que reduz o risco é o lugar, a vigilância e o cuidado de quem abastece. Estas são medidas de guias de proteção de animais comunitários, não garantia.',
+  seg: [
+    ['Discreta para quem passa, visível para quem cuida', ['Pontos de comida e abrigos longe da vista do público ficam menos expostos', 'bf', 'sac', '. Ao mesmo tempo, esconder demais afasta os olhos que protegem: o ideal é um lugar que o cuidador e vizinhos de confiança vejam. A placa com contato é exigida em São José dos Campos', 'sjc', ' e dá transparência, mas chama atenção: pese conforme o lugar.']],
+    ['Câmera, cartazes e vizinhos', ['Uma câmera registra e afasta quem se aproxima, cartazes avisam que ameaça é crime e que alguém vigia, e vizinhos informados reclamam menos', 'ameaca', '.']],
+    ['Tampa de trás trancada', 'O compartimento só abre por trás, com ferrolho. Um cadeado no ferrolho é uma ideia de projeto: ele impede mexer nos tubos, não impede quem joga algo pela boca. Ninguém testou.'],
+    ['Olhe todo dia', ['O cuidador confere ração e água diariamente e retira sobras: manter o ponto limpo também ajuda a notar algo errado', 'hw', '. Ração com cheiro, cor ou aparência diferente, ou de outra marca, não vai para o animal: esvazie, lave o tubo e guarde uma amostra.']],
+    ['Comida de gente não', ['Chocolate, cebola, alho, álcool e cafeína são tóxicos para gatos', 'veneno', '. Peça que ninguém ponha restos de comida no tubo.']],
+    ['Produtos fora do alcance', ['Mantenha produtos de limpeza, remédios e raticida fechados e longe dos animais. Rato envenenado também faz mal a quem o come', 'veneno', '.']],
+  ],
+  acao: [
+    ['Ameaça ou maus-tratos', ['Maus-tratos a cães e gatos são crime, com reclusão de 2 a 5 anos, multa e proibição da guarda', 'sansao', '. Guarde mensagens e fotos e registre boletim de ocorrência na delegacia', 'ameaca', '. Não confronte quem parecer violento.']],
+    ['Suspeita de envenenamento', ['Mantenha a calma e ligue para um veterinário ou hospital veterinário. Leve o animal e uma amostra ou a embalagem do que pode ter sido, de luvas. Só provoque vômito se o veterinário mandar', 'veneno', '. Sinais: baba, vômito, falta de apetite, tremores, apatia e convulsão; alguns venenos demoram dias.', 'veneno']],
+  ],
+};

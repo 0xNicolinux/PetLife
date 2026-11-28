@@ -1,7 +1,8 @@
 // Preenche as seções da página a partir dos dados. Nenhum número é escrito à mão no HTML.
 import { calcs, BOM, D, FLOOR, DROP_VT, regionalChecks } from '../data/engineering.js';
-import { PROOF, chaptersFor, stepsFor, ROUTINE, CONCEPTS, STATUS, ROLES, SOURCES, N } from '../data/content.js';
+import { PROOF, chaptersFor, stepsFor, ROUTINE, RACAO, LOCAL, CONCEPTS, STATUS, ROLES, SOURCES, N } from '../data/content.js';
 import { $, esc, nf } from './format.js';
+import { findCity, loadDaily, summarizeClimate, YEARS } from '../data/climate.js';
 import { drawWaterDiagram } from './diagram.js';
 
 const STATUS_LABEL = { pronto: 'Pronto', falta: 'Falta', depois: 'Depois' };
@@ -27,7 +28,7 @@ function calcRows(K) {
   ];
 }
 
-const whyHtml = (a) => a.map((x, i) => (i % 2 ? cite(x) : esc(x))).join('');
+const whyHtml = (a) => a.map((x) => (N[x] ? cite(x) : esc(x))).join('');
 const dotted = (s) => s.replace(/\s+\./g, '.');
 
 function labelStackedCells() {
@@ -48,6 +49,37 @@ function renderRegion(K) {
       ? items.map((r) => `<article class="res" data-s="${mark[r.s][1]}"><span class="sig"><span class="sr">${mark[r.s][0]}: </span><span aria-hidden="true">${r.s === 'ok' ? '✓' : r.s === 'atencao' ? '!' : 'i'}</span></span><div><h3>${esc(r.t)}</h3><p>${esc(r.d)}</p></div></article>`).join('')
       : '<p class="empty">Preencha o vento e a temperatura. Cada um libera uma conta.</p>';
   };
+  // busca automática: cidade -> coordenadas -> dez anos de clima -> os dois campos
+  const cityForm = $('#city'), msg = $('#city-msg'), pick = $('#city-pick'), pickL = $('#city-pick-l'), go = $('#city-go');
+  let found = [];
+  const say = (t) => { msg.textContent = t; };
+  const fill = (v, tmin) => {
+    form.elements.vRain.value = v ?? ''; form.elements.tmin.value = tmin ?? '';
+    form.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  async function climateOf(c) {
+    say(`Buscando ${YEARS} anos de clima de ${c.name}…`); go.disabled = true;
+    try {
+      const { daily, from, to } = await loadDaily(c.lat, c.lon);
+      const r = summarizeClimate(daily); fill(r.vRain, r.tmin);
+      const place = [c.name, c.region].filter(Boolean).join(', ');
+      say(r.vRain == null ? `${place}: ${from} a ${to}. Faltou chuva para estimar o vento; digite o número da sua rua. Temperatura mínima: ${r.tmin} °C.` : `${place}: ${from} a ${to}, ${r.heavyDays} dias de chuva mais forte entre ${r.wetDays} dias de chuva. Confira os números e corrija se souber melhor.`);
+    } catch { say('Não consegui buscar o clima agora. Tente de novo em instantes ou digite os dois números.'); }
+    go.disabled = false;
+  }
+  cityForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const q = cityForm.elements.q.value.trim(); if (q.length < 2) return;
+    say('Procurando a cidade…'); pickL.hidden = true; go.disabled = true;
+    try {
+      found = await findCity(q);
+      if (!found.length) { say('Não achei essa cidade. Confira o nome ou digite os dois números.'); go.disabled = false; return; }
+      pick.innerHTML = found.map((c, i) => `<option value="${i}">${esc([c.name, c.region, c.country].filter(Boolean).join(', '))}</option>`).join('');
+      pickL.hidden = found.length < 2; go.disabled = false; await climateOf(found[0]);
+      try { localStorage.setItem('petlife-cidade', q); } catch { /* sem armazenamento */ }
+    } catch { say('Não consegui procurar a cidade agora. Tente de novo ou digite os dois números.'); go.disabled = false; }
+  });
+  pick.addEventListener('change', () => climateOf(found[Number(pick.value)]));
+  try { const c = localStorage.getItem('petlife-cidade'); if (c) cityForm.elements.q.value = c; } catch { /* sem armazenamento */ }
   try { const saved = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const [k, v] of Object.entries(saved)) if (form.elements[k]) form.elements[k].value = v; } catch { /* sem armazenamento */ }
   form.addEventListener('input', () => { draw(); try { localStorage.setItem(KEY, JSON.stringify(read())); } catch { /* sem armazenamento */ } });
   form.addEventListener('reset', () => { setTimeout(() => { draw(); try { localStorage.removeItem(KEY); } catch { /* sem armazenamento */ } }); });
@@ -59,7 +91,14 @@ export function renderPage() {
   document.querySelectorAll('[data-cite]').forEach((a) => { const k = a.dataset.cite; a.href = `#f${N[k]}`; a.textContent = `[${N[k]}]`; a.setAttribute('aria-label', `Fonte ${N[k]}`); });
   $('#proof').innerHTML = PROOF.map((p) => `<li><b>${esc(p.where)}</b><span>${esc(p.what)} ${cite(p.src)}</span></li>`).join('');
   const chapters = chaptersFor(K);
-  $('#chapters').insertAdjacentHTML('beforeend', chapters.filter((c) => c.n).map((c) => `<article class="chap" id="c-${c.id}" data-chap="${c.id}" aria-labelledby="h-c-${c.id}"><h2 id="h-c-${c.id}">${esc(c.n)}${c.id === 'comida' || c.id === 'tubos' ? '<span class="sw" aria-hidden="true"><i></i><i></i></span>' : ''}</h2><p class="spec">${esc(c.spec)}</p><p class="why">${whyHtml(c.why)}</p></article>`).join(''));
+  $('#chapters').insertAdjacentHTML('beforeend', chapters.filter((c) => c.n).map((c) => `<article class="chap" id="c-${c.id}" data-chap="${c.id}" aria-labelledby="h-c-${c.id}"><h2 id="h-c-${c.id}">${esc(c.n)}${c.id === 'comida' || c.id === 'tubos' ? '<span class="sw" aria-hidden="true"><i></i><i></i></span>' : ''}</h2><p class="spec">${esc(c.spec)}</p><p class="why">${whyHtml(c.why)}</p>${c.aviso ? `<p class="aviso">${esc(c.aviso.t)} <a href="${c.aviso.href}">${esc(c.aviso.a)}</a></p>` : ''}</article>`).join(''));
+  $('#racao-pontos').innerHTML = RACAO.pontos.map(([t, a]) => `<li><h3>${esc(t)}</h3><p>${whyHtml(a)}</p></li>`).join('');
+  $('#racao-cuidador').innerHTML = RACAO.cuidador.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('');
+  $('#local-lead').textContent = LOCAL.lead; $('#local-risco').textContent = LOCAL.risco;
+  $('#local-onde').innerHTML = LOCAL.onde.map(([t, a]) => `<li><b>${esc(t)}</b><span>${whyHtml(a)}</span></li>`).join('');
+  $('#local-seg').innerHTML = LOCAL.seg.map(([t, a]) => `<li><b>${esc(t)}</b><span>${Array.isArray(a) ? whyHtml(a) : esc(a)}</span></li>`).join('');
+  $('#local-acao').innerHTML = LOCAL.acao.map(([t, a]) => `<li><b>${esc(t)}</b><span>${whyHtml(a)}</span></li>`).join('');
+  $('#racao-lead').textContent = RACAO.lead;
   $('#steps-list').innerHTML = stepsFor().map(([t, d]) => `<li><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('');
   $('#routine').innerHTML = ROUTINE.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('');
   $('#status').innerHTML = STATUS.map((s) => `<div class="st" data-k="${s.k}"><span class="k">${STATUS_LABEL[s.k]}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div></div>`).join('');

@@ -188,12 +188,63 @@ th small { display: block; font-weight: 400; color: var(--ink2); font-size: .85r
 .foot { background: var(--alt); border-top: 2px solid var(--ink); padding: 36px 0; font-size: .95rem; color: var(--ink2); }
 .foot p + p { margin-top: 8px; }
 
+/* ---------- cidade, modelos das outras ideias ---------- */
+.city { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+[hidden] { display: none !important; }
+.city label, .pick { display: grid; gap: 6px; font-weight: 600; }
+.city input, .pick select { width: 100%; min-height: 50px; padding: 10px 12px; border: 2px solid var(--ink); background: #fff; font: inherit; color: var(--ink); border-radius: 0; }
+.city button { min-height: 50px; padding: 0 20px; border: 2px solid var(--ink); background: var(--placa); color: var(--ink); font: 700 1rem var(--text); cursor: pointer; }
+.city button:hover:not(:disabled) { background: var(--ink); color: var(--placa); }
+.city button:disabled { opacity: .6; cursor: progress; }
+.city-msg { color: var(--ink2); min-height: 1.5em; }
+.small { font-size: .9rem; color: var(--ink2); }
+.ideas3d { display: grid; grid-template-columns: 1fr 1.8fr 1fr; gap: 16px; margin: 32px 0 12px; }
+.idea { border: 2px solid var(--ink); background: #fff; display: flex; flex-direction: column; }
+.idea-cv { position: relative; height: clamp(260px, 30vw, 380px); overflow: hidden; background: linear-gradient(#eef0f2, #d9dde1); }
+.idea-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.idea figcaption { padding: 12px 14px; border-top: 2px solid var(--ink); display: grid; gap: 2px; }
+.idea figcaption span { color: var(--ink2); font-size: .95rem; }
+.idea-lab { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; }
+.idea-note { margin-bottom: 28px; }
+
+/* ---------- avisos e ração ---------- */
+.aviso { margin-top: 18px; padding: 12px 14px; background: var(--placa); color: var(--ink); border: 2px solid var(--ink); font-weight: 600; max-width: 46ch; }
+.aviso a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.racao-list { list-style: none; display: grid; gap: 0; }
+.racao-list li { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.racao-list li:first-child { border-top: 2px solid var(--ink); }
+.racao-list h3 { font: 700 1.1rem var(--text); margin-bottom: 4px; }
+.racao-list p { color: var(--ink2); max-width: 60ch; }
+
+/* ---------- navegação do celular (escondida em telas largas) ---------- */
+.chapnav, .menu-btn, .sheet { display: none; }
+
 /* ---------- telas estreitas: o modelo fica fixo no alto e o texto rola embaixo ---------- */
 @media (max-width: 899px) {
   :root { --hh: 0px; }
   html { scroll-padding-top: 12px; }
   .top { position: static; height: auto; flex-wrap: wrap; gap: 6px 12px; padding: 10px 16px 0; }
-  .top nav { order: 3; width: 100%; margin: 0 -4px; }
+  .top { padding-bottom: 10px; }
+  .top nav { display: none; }
+  .chapnav { display: flex; align-items: center; gap: 0; position: absolute; left: 10px; top: 10px; z-index: 3; background: #fff; border: 2px solid var(--ink); }
+  .chapnav button { width: 44px; min-height: 40px; border: 0; background: #fff; color: var(--ink); font: 700 1.4rem/1 var(--text); cursor: pointer; }
+  .chapnav button:disabled { color: var(--ink3); cursor: default; }
+  .chapnav button:not(:disabled):active { background: var(--placa); }
+  .chapnav span { padding: 0 10px; font: 700 .85rem var(--text); border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); min-height: 40px; display: flex; align-items: center; max-width: 52vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-btn { display: inline-flex; align-items: center; gap: 8px; position: fixed; right: 14px; bottom: 14px; z-index: 40; min-height: 48px; padding: 0 18px; background: var(--ink); color: #fff; border: 2px solid var(--ink); font: 700 1rem var(--text); box-shadow: 0 2px 0 var(--placa); cursor: pointer; }
+  .menu-btn span { width: 16px; height: 2px; background: currentColor; box-shadow: 0 5px 0 currentColor, 0 -5px 0 currentColor; }
+  .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(22, 24, 27, .55); align-items: flex-end; }
+  .sheet:not([hidden]) { display: flex; }
+  .sheet-in { width: 100%; max-height: 82svh; overflow-y: auto; background: var(--page); border-top: 2px solid var(--ink); padding: 18px 16px 24px; overscroll-behavior: contain; }
+  .sheet h2 { font: 800 1.05rem var(--display); font-stretch: 112%; margin: 4px 0 8px; }
+  .sheet-chaps { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .sheet-chaps button { width: 100%; min-height: 48px; padding: 0 12px; text-align: left; background: #fff; border: 2px solid var(--ink); color: var(--ink); font: 600 .95rem var(--text); cursor: pointer; }
+  .sheet-secs { display: grid; gap: 0; margin-bottom: 18px; }
+  .sheet-secs a { display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); color: var(--ink); font-weight: 600; text-decoration: none; }
+  .sheet-secs a.join { margin-top: 12px; justify-content: center; margin-left: 0; border: 2px solid var(--ink); background: var(--placa); }
+  .sheet-x { width: 100%; min-height: 48px; background: var(--ink); color: #fff; border: 0; font: 700 1rem var(--text); cursor: pointer; }
+  body.sheet-open { overflow: hidden; }
+  .tools { left: auto; right: 10px; }
   .join { margin-left: auto; min-height: 40px; padding: 0 14px; }
   .walk { display: block; }
   .stage { position: sticky; top: 0; height: 46svh; z-index: 10; border-left: 0; border-bottom: 2px solid var(--ink); }
@@ -208,6 +259,9 @@ th small { display: block; font-weight: 400; color: var(--ink2); font-size: .85r
   .sec-h, .fig-water { position: static; }
   .proof li, .routine li, .st { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .region { grid-template-columns: 1fr 1fr; }
+  .city { grid-template-columns: 1fr; }
+  .ideas3d { grid-template-columns: 1fr; }
+  .idea-cv { height: 300px; }
   .region button { grid-column: 1 / -1; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.stack, table.stack tbody, table.stack tr, table.stack th, table.stack td { display: block; width: 100%; }

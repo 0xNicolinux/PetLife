@@ -25,7 +25,7 @@
 <header class="top">
   <a class="mark" href="#inicio" aria-label="PetLife, início"><img src="./favicon.svg" alt="" width="30" height="30"><span>PetLife</span></a>
   <nav aria-label="Seções">
-    <a href="#estacao">A estação</a><a href="#contas">Contas</a><a href="#regiao">Sua cidade</a><a href="#ideias">Outras ideias</a><a href="#materiais">Materiais</a><a href="#montagem">Montagem</a><a href="#estado">Estado</a>
+    <a href="#estacao">A estação</a><a href="#contas">Contas</a><a href="#racao">Qual ração</a><a href="#regiao">Sua cidade</a><a href="#local">Onde instalar</a><a href="#ideias">Outras ideias</a><a href="#materiais">Materiais</a><a href="#montagem">Montagem</a><a href="#estado">Estado</a>
   </nav>
   <a class="join" href="#ajudar">Participe</a>
 </header>
@@ -39,6 +39,11 @@
       <button type="button" id="t-in" aria-pressed="false">Por dentro</button>
       <button type="button" id="t-exp" aria-pressed="false">Separar peças</button>
       <button type="button" id="t-dim" aria-pressed="false">Medidas</button>
+    </div>
+    <div class="chapnav" id="chapnav" role="group" aria-label="Capítulos da estação">
+      <button type="button" id="c-prev" aria-label="Capítulo anterior">‹</button>
+      <span id="chip" aria-live="polite"></span>
+      <button type="button" id="c-next" aria-label="Próximo capítulo">›</button>
     </div>
     <aside class="part" id="part" hidden aria-live="polite"></aside>
     <p class="hint">Arraste para girar. Toque numa peça para ver para que serve.</p>
@@ -84,23 +89,46 @@
   </div>
 </section>
 
+<section class="sec" id="racao" aria-labelledby="h-racao">
+  <div class="wrap grid">
+    <header class="sec-h"><h2 id="h-racao">Qual ração pôr</h2><p class="lead" id="racao-lead"></p></header>
+    <div class="sec-b">
+      <ul class="racao-list" id="racao-pontos"></ul>
+      <h3 class="sub">Para quem vai cuidar da estação</h3>
+      <ul class="routine" id="racao-cuidador"></ul>
+      <p class="note">Esta seção não é orientação veterinária. Em dúvida sobre a dieta de um animal, procure um veterinário.</p>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="regiao" aria-labelledby="h-regiao">
   <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-regiao">E na sua cidade?</h2><p class="lead">O projeto serve a qualquer lugar. Dois números do clima da sua cidade mostram se a chuva chega à comida e se a água pode congelar. Os dois campos são opcionais e nada sai do seu navegador.</p></header>
+    <header class="sec-h"><h2 id="h-regiao">E na sua cidade?</h2><p class="lead">O projeto serve a qualquer lugar. Digite o nome da cidade: a página busca o clima dos últimos dez anos e confere se a chuva chega à comida e se a água pode congelar.</p></header>
     <div class="sec-b">
-      <form id="region" class="region" autocomplete="off" aria-label="Clima da sua cidade">
+      <form id="city" class="city" role="search" aria-label="Buscar o clima da cidade" autocomplete="off">
+        <label>Cidade
+          <input name="q" type="text" placeholder="Por exemplo, Aracaju" autocomplete="address-level2" required minlength="2">
+        </label>
+        <button type="submit" id="city-go">Buscar o clima</button>
+      </form>
+      <label class="pick" id="city-pick-l" hidden>Qual delas?
+        <select id="city-pick"></select>
+      </label>
+      <p class="city-msg" id="city-msg" role="status" aria-live="polite"></p>
+      <form id="region" class="region" autocomplete="off" aria-label="Clima da cidade, para conferir ou corrigir">
         <label>Vento num dia de chuva forte, em km/h
           <input name="vRain" type="number" min="0" max="250" step="1" inputmode="decimal">
         </label>
-        <label>Temperatura mais baixa do ano, em °C
+        <label>Temperatura mais baixa, em °C
           <input name="tmin" type="number" min="-60" max="60" step="1" inputmode="decimal">
         </label>
         <button type="reset" id="region-reset">Limpar</button>
       </form>
       <div id="region-out" class="region-out" role="status" aria-live="polite"></div>
       <div class="where">
-        <h3>Onde achar os números</h3>
-        <p>No aplicativo de clima da sua cidade, ou nas Normais Climatológicas do INMET <a class="cite" data-cite="inmet"></a>. O INMET não informa o vento durante a chuva: use o que o aplicativo mostra num dia de temporal.</p>
+        <h3>De onde vêm os números</h3>
+        <p>Do NASA POWER <a class="cite" data-cite="nasapower"></a>, que usa a reanálise MERRA-2 da NASA: dez anos de dados diários, numa grade de 0,5° por 0,625°, algumas dezenas de quilômetros de lado. A temperatura é o dia mais frio do período. O vento é a mediana do vento máximo diário a 10 m nos 10% de dias mais chuvosos. As contas são do projeto, não de uma estação meteorológica: o vento do seu terreno, entre prédios ou muros, pode ser diferente. Se você tem o número da sua rua, digite por cima.</p>
+        <p class="small">A cidade que você digita é enviada ao Open-Meteo (ou, se ele falhar, ao OpenStreetMap) para achar as coordenadas, e as coordenadas vão ao NASA POWER para buscar o histórico. O projeto não guarda nada: o navegador lembra os números só neste aparelho.</p>
         <h3>Para onde virar a frente</h3>
         <p>Veja de que lado a chuva bate na janela da sua casa. Coloque a estação com as costas para esse lado: a chuva cai na parede de trás e a porta fica abrigada do vento, como a Alley Cat Allies recomenda <a class="cite" data-cite="aca"></a>.</p>
       </div>
@@ -108,9 +136,31 @@
   </div>
 </section>
 
+<section class="sec" id="local" aria-labelledby="h-local">
+  <div class="wrap grid">
+    <header class="sec-h"><h2 id="h-local">Onde instalar e como proteger</h2><p class="lead" id="local-lead"></p></header>
+    <div class="sec-b">
+      <h3 class="sub">Escolha do lugar</h3>
+      <ul class="routine" id="local-onde"></ul>
+      <h3 class="sub">Vândalos e veneno</h3>
+      <p class="note-top" id="local-risco"></p>
+      <ul class="routine" id="local-seg"></ul>
+      <h3 class="sub">Se acontecer</h3>
+      <ul class="routine" id="local-acao"></ul>
+      <p class="note">Esta seção não é orientação jurídica nem veterinária. Procure a polícia, a prefeitura ou um veterinário.</p>
+    </div>
+  </div>
+</section>
+
 <section class="sec alt" id="ideias" aria-labelledby="h-caminhos">
   <div class="wrap">
     <header class="wide-h"><h2 id="h-caminhos">Outras ideias que o projeto estudou</h2><p class="lead" id="caminhos-why"></p></header>
+    <div class="ideas3d" id="ideas3d">
+      <figure class="idea"><div class="idea-cv" data-k="simples" role="img" aria-label="Modelo 3D da estação simples desta página"></div><figcaption><b>Estação simples</b><span>A que esta página mostra. Arraste para girar.</span></figcaption></figure>
+      <figure class="idea wide"><div class="idea-cv" data-k="modulos" role="img" aria-label="Modelo 3D dos três módulos separados: abrigo, água da chuva e alimentador por gravidade"></div><figcaption><b>Módulos separados</b><span>Abrigo, água da chuva e alimentador de balde, cada um sozinho.</span></figcaption></figure>
+      <figure class="idea"><div class="idea-cv" data-k="eletronica" role="img" aria-label="Modelo 3D do alimentador eletrônico com balde, dosador, sensores, painel solar e bateria"></div><figcaption><b>Com eletrônica</b><span>Alimentador com dosador, sensores e painel solar.</span></figcaption></figure>
+    </div>
+    <p class="note idea-note">Os dois últimos modelos são esquemas. Só as medidas que os documentos do projeto trazem estão certas: piso do abrigo a 33 cm, telha de 1,22 × 1,10 m sobre calços de 10 cm, cano de descarte de 100 mm × 40 cm, cavalete de 28 cm, bombona de 50 L e balde de 20 L. As demais proporções, incluindo a altura das paredes, as caixas, os sensores e o painel solar, são aproximadas.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Comparação entre as três ideias"><table class="paths" id="paths"></table></div>
   </div>
 </section>
@@ -124,7 +174,7 @@
 
 <section class="sec alt" id="montagem" aria-labelledby="h-mont">
   <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-mont">Montagem em sete passos</h2><p class="lead">Serra circular com disco de vídea para a telha, furadeira ou parafusadeira, trena, nível, luvas, máscara e óculos.</p></header>
+    <header class="sec-h"><h2 id="h-mont">Montagem em oito passos</h2><p class="lead">Serra circular com disco de vídea para a telha, furadeira ou parafusadeira, trena, nível, luvas, máscara e óculos.</p></header>
     <div class="sec-b">
       <ol class="steps-list" id="steps-list"></ol>
       <h3 class="sub">Rotina de cuidado</h3>

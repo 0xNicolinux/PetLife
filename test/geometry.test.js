@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildStation } from '../src/three/model.js';
-import { D, FLOOR, TZ, H_BACK, roofY, sideTop, DIV_X1, ROOF_X, ROOF_Z, MOUTH_Y, MOUTH_Z, calcs, regionalChecks, DROP_VT } from '../src/data/engineering.js';
+import { D, FLOOR, PF, RAMP, TZ, H_BACK, roofY, sideTop, DIV_X1, ROOF_X, ROOF_Z, MOUTH_Y, MOUTH_Z, calcs, regionalChecks, DROP_VT } from '../src/data/engineering.js';
 
 const S = buildStation();
 S.root.updateMatrixWorld(true);
@@ -58,7 +58,7 @@ test('tubos separados, um em cada lado do compartimento, sem encostar em nada', 
 });
 
 test('joelhos apoiados no piso', () => {
-  for (const id of ['agua-j90', 'racao-j90', 'agua-j45', 'racao-j45']) assert.ok(near(bb(id).min.y, FLOOR, 0.003), id);
+  for (const id of ['agua-j90', 'racao-j90', 'agua-j45', 'racao-j45']) assert.ok(near(bb(id).min.y, FLOOR + PF, 0.003), id);
 });
 
 test('compartimento fechado dos lados, atrás e em cima; aberto embaixo da verga', () => {
@@ -68,7 +68,7 @@ test('compartimento fechado dos lados, atrás e em cima; aberto embaixo da verga
   for (const id of ['agua', 'racao']) {
     const m = S.info.outlets[id].mouth;
     // caminho do animal: da frente do palete até a boca, abaixo da verga
-    const access = new THREE.Box3(new THREE.Vector3(m.x - 0.07, FLOOR + 0.01, m.z + 0.01), new THREE.Vector3(m.x + 0.07, FLOOR + D.lintel - 0.01, Z1 + 0.3));
+    const access = new THREE.Box3(new THREE.Vector3(m.x - 0.07, FLOOR + PF + 0.01, m.z + 0.01), new THREE.Vector3(m.x + 0.07, FLOOR + D.lintel - 0.01, Z1 + 0.3));
     for (const p of S.parts) {
       if (/^(agua|racao)-|^palete|^bloco/.test(p.meta.id)) continue;
       assert.ok(!access.intersectsBox(new THREE.Box3().setFromObject(p.mesh)), `${p.meta.id} na frente da boca de ${id}`);
@@ -135,4 +135,43 @@ test('adaptação à região: contas dependem só dos dados digitados', () => {
   assert.equal(by({ vRain: K.vTipKmh + 1 }, 'vento').s, 'atencao');
   assert.ok(by({ tmin: -3 }, 'frio'));
   assert.equal(regionalChecks({ tmin: 18 }, K).length, 0);
+});
+
+test('piso do compartimento: tábuas soltas lado a lado, dentro das paredes, sob os tubos', () => {
+  const ids = Array.from({ length: D.tray.boards }, (_, i) => `piso-comida${i}`);
+  const div = bb('divisoria'), dir = bb('lado-dir'), tampa = bb('tampa');
+  for (const id of ids) {
+    const b = bb(id);
+    assert.ok(near(b.min.y, FLOOR, 0.002) && near(b.max.y, FLOOR + PF, 0.002), `${id} apoiada no palete, a ${PF} m dele`);
+    assert.ok(b.min.x >= div.max.x - 1e-6 && b.max.x <= dir.min.x + 1e-6, `${id} entre a divisória e a parede direita`);
+    assert.ok(b.min.z >= tampa.max.z - 1e-3 && b.max.z <= Z1 + 1e-3, `${id} entre a tampa e a frente`);
+  }
+  assert.ok(near(bb('agua-j90').min.y, bb(ids[0]).max.y, 0.003), 'joelho apoiado no piso de tábuas');
+});
+
+test('rampa: inclinação na faixa dos guias, topo na altura do piso, apoiada no chão e na frente do palete', () => {
+  assert.ok(RAMP.deg >= 18 && RAMP.deg <= 27, `ângulo ${RAMP.deg}`);
+  const boards = Array.from({ length: RAMP.boards }, (_, i) => bb(`rampa-tabua${i}`));
+  const top = boards[0];
+  assert.ok(near(top.max.y, FLOOR + PF, 0.004), 'topo da rampa na altura do piso de tábuas');
+  assert.ok(boards[RAMP.boards - 1].min.y >= -0.001, 'a rampa não entra no chão');
+  for (let i = 0; i < RAMP.stringers; i++) { const v = bb(`rampa-viga${i}`); assert.ok(near(v.min.y, 0) && near(v.min.z, Z1, 0.003), `viga ${i} no chão e encostada no palete`); }
+  const x0 = RAMP.x0, x1 = RAMP.x0 + RAMP.w;
+  assert.ok(x0 <= D.door.x0 && x1 >= D.door.x0 + D.door.w, 'rampa cobre a porta');
+  assert.ok(x1 > DIV_X1 + 0.3, 'rampa cobre boa parte da abertura do compartimento');
+  assert.ok(RAMP.w >= 0.4, 'largura bem acima de 30 a 40 cm');
+  const ap = Array.from({ length: RAMP.landing }, (_, i) => bb(`patamar-tabua${i}`));
+  assert.ok(ap.every((b) => near(b.min.y, 0, 0.001)), 'patamar apoiado no chão');
+  assert.ok(near(Math.min(...ap.map((b) => b.min.z)), Z1 + RAMP.run + RAMP.gap, 0.02), 'patamar começa onde a rampa termina');
+  const sill = FLOOR + D.door.sill;
+  assert.ok(sill - (FLOOR + PF) < 0.1 + 1e-6, 'degrau da porta, a partir do topo da rampa, de no máximo 10 cm');
+});
+
+test('tampa de trás gira nas dobradiças e abre para baixo, fora do compartimento', () => {
+  const p = S.parts.find((q) => q.meta.id === 'tampa');
+  p.mesh.rotation.x = -1.5; S.root.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(p.mesh);
+  assert.ok(b.min.z < Z0 - 0.4, 'aberta, a tampa fica atrás da estação');
+  assert.ok(b.min.y > 0.05, 'e não entra no chão');
+  p.mesh.rotation.x = 0; S.root.updateMatrixWorld(true);
 });

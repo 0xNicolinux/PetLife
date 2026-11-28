@@ -12,10 +12,12 @@ const VFOV = 28;
 const VIEWS = {
   inicio:    { c: [0.0, 0.62, 0.0], r: 1.5, d: [0.34, 0.4, 0.86] },
   base:      { c: [0.0, 0.3, 0.05], r: 1.2, d: [0.5, 0.26, 0.82] },
+  acesso:    { c: [-0.05, 0.2, 0.7], r: 0.95, d: [0.42, 0.34, 0.9] },
   abrigo:    { c: [-0.4, 0.55, 0.02], r: 0.72, d: [-0.12, 1.0, 0.5] },
   divisoria: { c: [0.05, 0.6, 0.0], r: 0.95, d: [0.72, 0.5, 0.5] },
   comida:    { c: [0.4, 0.58, 0.0], r: 0.7, d: [0.22, 0.6, 0.78] },
   tubos:     { c: [0.38, 0.6, -0.04], r: 0.56, d: [0.12, 0.3, 0.95] },
+  abastecer: { c: [0.38, 0.5, -0.45], r: 0.85, d: [0.1, 0.42, -0.9] },
   telhado:   { c: [0.0, 1.0, 0.0], r: 1.05, d: [0.38, 0.58, 0.72] },
 };
 
@@ -81,7 +83,8 @@ export function initViewer(stage, chapters) {
   ctl.addEventListener('start', () => { fly = null; });
 
   // ---------- estado da vista ----------
-  const st = { inside: false, explode: false, dims: false };
+  const st = { inside: false, explode: false, dims: false, open: false };
+  let openAmt = 0;
   let inside = 0, ex = 0;
   const press = (el, on) => el.setAttribute('aria-pressed', String(on));
   const tools = { inside: $('#t-in'), explode: $('#t-exp'), dims: $('#t-dim') };
@@ -172,7 +175,7 @@ export function initViewer(stage, chapters) {
     const ch = chapters.find((c) => c.id === id); if (!ch || id === activeId) return;
     activeId = id;
     const v = ch.view || {};
-    set('inside', !!v.inside); set('explode', !!v.explode); set('dims', !!v.dims);
+    set('inside', !!v.inside); set('explode', !!v.explode); set('dims', !!v.dims); st.open = !!v.open;
     goTo(v.cam || 'inicio', false);
     showCallouts(ch.callouts || []);
     flash(id);
@@ -211,6 +214,9 @@ export function initViewer(stage, chapters) {
     setOpacity(S.fade.roof, 1 - inside); setOpacity(S.fade.front, 1 - inside); setOpacity(S.fade.forro, 1 - inside);
     setOpacity(S.fade.pvc, 1 - 0.8 * inside, -1);
     for (const p of S.parts) p.mesh.position.copy(p.base).addScaledVector(S.explode[p.meta.group], ex);
+    openAmt += ((st.open ? 1 : 0) - openAmt) * Math.min(1, dt * 4);
+    if (Math.abs(openAmt - (st.open ? 1 : 0)) < 0.004) openAmt = st.open ? 1 : 0;
+    byId.tampa.mesh.rotation.x = -openAmt * 1.5;
     dimGroup.visible = st.dims;
     if (fly) {
       const k = 1 - Math.exp(-dt * 4.5);

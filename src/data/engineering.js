@@ -13,7 +13,9 @@ export const D = {
   terca: 0.05,                                    // caibro 5 × 5 cm em cima da parede da frente e da do fundo
   ceil: 0.74,                                     // forro do abrigo, acima do piso
   door: { w: 0.30, h: 0.40, sill: 0.10, x0: -0.495 },
-  lintel: 0.60,                                   // altura livre da abertura do compartimento
+  lintel: 0.60,                                   // altura da abertura do compartimento, medida do palete (sobram 58 cm acima do piso de tábuas)
+  tray: { h: 0.02, w: 0.664, boards: 9, gap: 0.004, bw: 0.105 }, // piso solto do compartimento: 9 tábuas de palete de 66 cm, de frente a fundo
+  ramp: { w: 1.40, x0: -0.70, boards: 8, bw: 0.105, gap: 0.007, t: 0.022, stringer: 0.045, stringers: 4, landing: 5 }, // rampa de 8 tábuas de 1,40 m sobre 4 vigas cortadas na inclinação, mais 5 tábuas planas no chão como patamar
   roof: { l: 1.53, w: 1.10, cutW: 0.65, lap: 0.05, amp: 0.025, massKg: 20.4, x0: -0.85 }, // Brasilit ondulada 6 mm 1,53 × 1,10
   pipe: { od: 0.100, id: 0.0964, len: 0.50 },     // PVC esgoto DN100 (interno ≈ 96 mm), trecho vertical
   bendR: 0.07,
@@ -21,6 +23,13 @@ export const D = {
 };
 
 export const FLOOR = D.block.h + D.pallet.h;     // altura do piso: 0,284 m
+export const PF = D.tray.h;                      // o piso de tábuas do compartimento da comida fica 2 cm acima do palete
+/** Rampa: as tábuas vencem a altura do piso de tábuas. O ângulo sai da conta, não é escolhido. */
+export const RAMP = (() => {
+  const r = D.ramp, rise = FLOOR + PF, Ls = r.boards * r.bw + (r.boards - 1) * r.gap;
+  let a = 0.35; for (let i = 0; i < 8; i++) a = Math.asin((rise - r.t * Math.cos(a)) / Ls);
+  return { ...r, rise, Ls, a, deg: (a * 180) / Math.PI, run: Ls * Math.cos(a), apron: r.landing * r.bw + (r.landing - 1) * r.gap };
+})();
 export const TAN = Math.tan((D.slopeDeg * Math.PI) / 180), COS = Math.cos((D.slopeDeg * Math.PI) / 180);
 export const ROOF_DEG = D.slopeDeg;
 export const TZ = D.box.z1 - D.terca / 2 + 0.02;  // centro das terças: 2 cm para fora da face da parede
@@ -33,7 +42,7 @@ export const DIV_X0 = D.box.div - D.box.t / 2, DIV_X1 = D.box.div + D.box.t / 2;
 export const ROOF_X = [D.roof.x0, D.roof.x0 + D.roof.w + D.roof.cutW - D.roof.lap];
 export const ROOF_Z = [-(D.roof.l * COS) / 2, (D.roof.l * COS) / 2];
 // Centro das bocas: joelho de 90° no piso, 6 cm reto, joelho de 45° e boca de 12 cm a 45°.
-export const MOUTH_Y = FLOOR + 0.056 + D.bendR * (1 - Math.SQRT1_2) + 0.12 * Math.SQRT1_2;
+export const MOUTH_Y = FLOOR + PF + 0.056 + D.bendR * (1 - Math.SQRT1_2) + 0.12 * Math.SQRT1_2;
 export const MOUTH_Z = D.tubeZ + D.bendR + 0.06 + D.bendR * Math.SQRT1_2 + 0.12 * Math.SQRT1_2;
 
 /** Beirais medidos ao longo da telha, a partir do centro das terças (Brasilit: 25 a 40 cm sem calha). */
@@ -79,7 +88,7 @@ export function calcs(a = ASSUME) {
   const cgZ = -0.05;                                          // HIPÓTESE: quase no centro, telha cai para o fundo
   const pivotZ = -(D.blockZ + D.block.d / 2);
   const vTip = Math.sqrt((a.shelterKg * 9.81 * (cgZ - pivotZ)) / (0.613 * a.windCf * faceA * h));
-  const capTop = FLOOR + 0.056 + D.bendR - 0.01 + D.pipe.len + 0.02;
+  const capTop = FLOOR + PF + 0.056 + D.bendR - 0.01 + D.pipe.len + 0.02;
   // Chuva de frente: o raio que sai do centro da boca passa por baixo da verga da abertura.
   const rainDeg = (Math.atan2(D.box.z1 - MOUTH_Z, FLOOR + D.lintel - MOUTH_Y) * 180) / Math.PI;
   const rainWind = Object.fromEntries(Object.entries(DROP_VT).map(([k, vt]) => [k, vt * Math.tan((rainDeg * Math.PI) / 180) * 3.6]));
@@ -88,7 +97,7 @@ export function calcs(a = ASSUME) {
     litersPerMeter, waterL, foodKg, drinkLDay, refKgDay, dogKg: a.dogKg, dogs: a.dogs,
     waterDays: waterL / drinkLDay, foodDays: foodKg / refKgDay,
     roofArea, roofProjArea: roofArea * COS, roofKg, shelterKg: a.shelterKg, vLiftKmh: kmh(vLift), vTipKmh: kmh(vTip),
-    eave: eave(), roofDeg: ROOF_DEG, floor: FLOOR, rainDeg, rainWind, shelter,
+    eave: eave(), roofDeg: ROOF_DEG, floor: FLOOR, ramp: RAMP, rainDeg, rainWind, shelter,
     fillGap: roofY(D.tubeZ) - capTop, capTop,
     palletUse: a.serviceKg / PBR_RACK_KG, mouthY: MOUTH_Y,
     atmColumnM: 101325 / (1000 * 9.81),
@@ -98,19 +107,20 @@ export function calcs(a = ASSUME) {
 // Lista de peças. Sem preços: variam de uma região para outra.
 export const BOM = [
   { item: 'Telha ondulada de fibrocimento 6 mm, 1,53 × 1,10 m', qty: '2', use: `Uma inteira e outra cortada com ${Math.round(D.roof.cutW * 100)} cm de largura. Brasilit, catálogo.` },
-  { item: 'Palete PBR 1,20 × 1,00 m', qty: '2', use: 'Um é a base. O outro é desmontado para as tábuas das paredes, do piso da extensão e das duas vigas de 30 cm.' },
+  { item: 'Palete PBR 1,20 × 1,00 m', qty: 'cerca de 8', use: 'Um inteiro é a base. Os outros são desmontados: o modelo usa cerca de 70 m de tábua de 10 cm nas paredes, no piso, na rampa e nas vigas, e um palete dá cerca de 10 tábuas de 1,00 m. Estimativa a conferir: nenhuma estação foi montada.' },
   { item: 'Bloco de concreto 14 × 19 × 39 cm', qty: '6', use: 'Deitados, em três pares: um sob cada borda de 1,00 m do palete e um sob a ponta da extensão.' },
   { item: 'Tubo de esgoto PVC 100 mm, barra de 3 m', qty: '1', use: 'Dá 2 trechos de 50 cm, 2 de 6 cm e 2 de 12 cm.' },
   { item: 'Joelho de esgoto 100 mm, 90°', qty: '2', use: 'Um por tubo, no piso.' },
   { item: 'Joelho de esgoto 100 mm, 45°', qty: '2', use: 'Um por tubo, forma a boca.' },
-  { item: 'Tampão (cap) de esgoto 100 mm', qty: '2', use: 'Um para a água e outro para a ração. Não colar.' },
+  { item: 'Tampão (cap) de esgoto 100 mm', qty: '2', use: 'Um no alto de cada tubo, sem colar. O da água fica sempre fechado, com anel de borracha; o da ração abre para encher.' },
   { item: 'Caibro 5 × 5 cm', qty: `2 de ${nfm(D.box.x1 - D.box.x0)} m e 4 de canto`, use: `Terças do telhado e prumos de canto: 2 de ${nfm(D.box.hF)} m e 2 de ${nfm(H_BACK)} m.` },
-  { item: 'Travessa de madeira e fita perfurada', qty: '2 travessas', use: 'Prendem os tubos: uma na divisória, outra na parede direita.' },
+  { item: 'Travessa de madeira e cinta com fecho rápido', qty: '2 travessas, 4 cintas', use: 'Prendem os tubos: uma travessa na divisória, outra na parede direita. A cinta abre à mão para tirar o tubo; o tipo de cinta que resiste a sol e água é hipótese a testar.' },
+  { item: 'Ripas de madeira', qty: '4 de 94 cm', use: 'Pegada na rampa.' },
   { item: 'Dobradiça', qty: '2', use: 'Tampa de trás do compartimento da comida.' },
   { item: 'Ferrolho', qty: '1', use: 'Fecha a tampa de trás.' },
   { item: 'Parafusos para madeira e para telha', qty: 'o que for preciso', use: 'Telhas parafusadas nas terças, na crista da onda.' },
   { item: 'Tiras flexíveis para a cortina da porta', qty: 'o que for preciso', use: 'Material reaproveitado que não rache nem prenda o animal.' },
-  { item: 'Placa de identificação', qty: '1', use: 'Com nome e telefone de quem cuida.' },
+  { item: 'Placa de identificação', qty: '1', use: 'Com nome e telefone de quem cuida e a ração usada, gatos ou cães.' },
   { item: 'Palha seca', qty: 'o que for preciso', use: 'Cama do abrigo. Humane World recomenda palha, não cobertor.' },
 ];
 function nfm(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
