@@ -1,6 +1,6 @@
 // Preenche as seções da página a partir dos dados. Nenhum número é escrito à mão no HTML.
 import { calcs, BOM, D, FLOOR, DROP_VT, regionalChecks } from '../data/engineering.js';
-import { PROOF, partsFor, stepsFor, ROUTINE, CONCEPTS, STATUS, ROLES, SOURCES, N } from '../data/content.js';
+import { PROOF, chaptersFor, stepsFor, ROUTINE, CONCEPTS, STATUS, ROLES, SOURCES, N } from '../data/content.js';
 import { $, esc, nf } from './format.js';
 import { drawWaterDiagram } from './diagram.js';
 
@@ -58,8 +58,9 @@ export function renderPage() {
   const K = calcs();
   document.querySelectorAll('[data-cite]').forEach((a) => { const k = a.dataset.cite; a.href = `#f${N[k]}`; a.textContent = `[${N[k]}]`; a.setAttribute('aria-label', `Fonte ${N[k]}`); });
   $('#proof').innerHTML = PROOF.map((p) => `<li><b>${esc(p.where)}</b><span>${esc(p.what)} ${cite(p.src)}</span></li>`).join('');
-  $('#parts').innerHTML = partsFor(K).map((p) => `<article class="part-item"><h3>${esc(p.n)}${p.c === 'duo' ? '<span class="sw" aria-hidden="true"><i></i><i></i></span>' : ''}</h3><p>${esc(p.spec)}</p><p class="why">${whyHtml(p.why)}</p><button type="button" class="see" data-focus="${esc(p.focus)}">Ver no modelo<span class="sr">: ${esc(p.n)}</span></button></article>`).join('');
-  $('#steps').innerHTML = stepsFor().map(([t, d]) => `<li><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('');
+  const chapters = chaptersFor(K);
+  $('#chapters').insertAdjacentHTML('beforeend', chapters.filter((c) => c.n).map((c) => `<article class="chap" id="c-${c.id}" data-chap="${c.id}" aria-labelledby="h-c-${c.id}"><h2 id="h-c-${c.id}">${esc(c.n)}${c.id === 'comida' || c.id === 'tubos' ? '<span class="sw" aria-hidden="true"><i></i><i></i></span>' : ''}</h2><p class="spec">${esc(c.spec)}</p><p class="why">${whyHtml(c.why)}</p></article>`).join(''));
+  $('#steps-list').innerHTML = stepsFor().map(([t, d]) => `<li><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('');
   $('#routine').innerHTML = ROUTINE.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('');
   $('#status').innerHTML = STATUS.map((s) => `<div class="st" data-k="${s.k}"><span class="k">${STATUS_LABEL[s.k]}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div></div>`).join('');
   $('#roles').innerHTML = ROLES.map(([who, what]) => `<li><b>${esc(who)}:</b> ${esc(what)}</li>`).join('');
@@ -76,5 +77,5 @@ export function renderPage() {
     try { await navigator.clipboard.writeText(url); out.textContent = 'Link copiado.'; }
     catch { out.textContent = `Copie da barra de endereço: ${url}`; }
   });
-  return K;
+  return { K, chapters };
 }

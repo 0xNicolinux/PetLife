@@ -12,7 +12,7 @@ export const D = {
   slopeDeg: 8,                                    // telhado cai para o fundo; a 6 mm pede no mínimo 5°
   terca: 0.05,                                    // caibro 5 × 5 cm em cima da parede da frente e da do fundo
   ceil: 0.74,                                     // forro do abrigo, acima do piso
-  door: { w: 0.30, h: 0.40, sill: 0.08, x0: -0.495 },
+  door: { w: 0.30, h: 0.40, sill: 0.10, x0: -0.495 },
   lintel: 0.60,                                   // altura livre da abertura do compartimento
   roof: { l: 1.53, w: 1.10, cutW: 0.65, lap: 0.05, amp: 0.025, massKg: 20.4, x0: -0.85 }, // Brasilit ondulada 6 mm 1,53 × 1,10
   pipe: { od: 0.100, id: 0.0964, len: 0.50 },     // PVC esgoto DN100 (interno ≈ 96 mm), trecho vertical

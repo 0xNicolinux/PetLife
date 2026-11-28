@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PetLife: abrigo, água e ração para animais de rua</title>
 <meta name="description" content="Projeto aberto de uma estação com abrigo, água e ração para animais de rua, feita com palete, telha e cano de PVC. Medidas, contas, modelo 3D e adaptação à sua região.">
-<meta name="theme-color" content="#1d1f22">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f5f6">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -19,74 +19,59 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"CreativeWork","name":"PetLife","inLanguage":"pt-BR","description":"Projeto aberto de uma estação com abrigo, água e ração para animais de rua.","author":{"@type":"Person","name":"0xNicolinux","url":"https://github.com/0xNicolinux"},"license":"https://creativecommons.org/licenses/by-sa/4.0/","codeRepository":"https://github.com/0xNicolinux/PetLife"}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="top">
-  <a class="mark" href="#inicio" aria-label="PetLife, início"><img src="./favicon.svg" alt="" width="28" height="28"><span>PetLife</span></a>
+  <a class="mark" href="#inicio" aria-label="PetLife, início"><img src="./favicon.svg" alt="" width="30" height="30"><span>PetLife</span></a>
   <nav aria-label="Seções">
-    <a href="#estacao">Estação</a><a href="#engenharia">Engenharia</a><a href="#regiao">Sua cidade</a><a href="#caminhos">Outros caminhos</a><a href="#materiais">Materiais</a><a href="#montagem">Montagem</a><a href="#estado">Estado</a>
+    <a href="#estacao">A estação</a><a href="#contas">Contas</a><a href="#regiao">Sua cidade</a><a href="#ideias">Outras ideias</a><a href="#materiais">Materiais</a><a href="#montagem">Montagem</a><a href="#estado">Estado</a>
   </nav>
   <a class="join" href="#ajudar">Participe</a>
 </header>
 
 <main id="conteudo">
-<section class="hero" id="inicio" aria-labelledby="h1">
-  <div class="hero-text">
-    <h1 id="h1">Abrigo, água e ração para animais de rua, num só volume.</h1>
-    <p class="lede">Um palete, duas telhas e um cano de PVC. O abrigo fica de um lado, a comida e a água do outro, com uma divisória no meio. Sem eletricidade e sem bomba.</p>
-    <dl class="facts">
-      <div><dt>Estado</dt><dd>Projeto aberto, nunca montado</dd></div>
-      <div><dt>Região</dt><dd>Serve a qualquer lugar: você confere o clima da sua cidade</dd></div>
-      <div><dt>Licença</dt><dd>Texto e desenhos CC BY-SA 4.0, código MIT</dd></div>
-    </dl>
-    <p class="actions"><a class="btn" href="#regiao">Conferir para a minha cidade</a><a class="btn ghost" href="#engenharia">Ver as contas</a></p>
-  </div>
+<section class="walk" id="estacao" aria-label="A estação, peça por peça">
   <div class="stage" id="stage" role="group" aria-label="Modelo 3D da estação" aria-describedby="stage-desc">
-    <p class="sr" id="stage-desc">Modelo 3D de um volume do tamanho de um palete sobre quatro blocos de concreto. À esquerda, o abrigo, com porta pequena na frente. No meio, uma divisória. À direita, um compartimento fechado dos lados, atrás e em cima, com dois tubos de PVC lado a lado, um para água e outro para ração, com as bocas na parte de baixo. Um telhado de duas telhas cobre tudo e cai para o fundo. Todas as medidas estão na seção de engenharia.</p>
-    <div class="labels" id="labels" aria-hidden="true"></div>
-    <div class="tools" role="group" aria-label="Controles do modelo">
-      <button type="button" id="t-dim" aria-pressed="true">Medidas</button>
+    <p class="sr" id="stage-desc">Modelo 3D de um volume do tamanho de um palete sobre seis blocos de concreto. À esquerda, o abrigo, com porta pequena na frente e palha no chão. No meio, uma divisória. À direita, um compartimento fechado dos lados, atrás e em cima, com dois tubos de PVC lado a lado, um para água e outro para ração, com as bocas na parte de baixo. Um telhado de duas telhas cobre tudo e cai para o fundo. O texto ao lado descreve cada parte, e todas as medidas estão na seção de contas.</p>
+    <div class="callouts" id="callouts" aria-hidden="true"></div>
+    <div class="tools" role="group" aria-label="Como ver o modelo">
+      <button type="button" id="t-in" aria-pressed="false">Por dentro</button>
       <button type="button" id="t-exp" aria-pressed="false">Separar peças</button>
-      <button type="button" id="t-reset">Ver de novo</button>
+      <button type="button" id="t-dim" aria-pressed="false">Medidas</button>
     </div>
     <aside class="part" id="part" hidden aria-live="polite"></aside>
-    <p class="hint">Arraste para girar. Toque numa peça para saber para que ela serve.</p>
-    <p class="nogl" id="nogl" hidden>Seu navegador não abriu o modelo 3D. As medidas estão na seção de engenharia.</p>
+    <p class="hint">Arraste para girar. Toque numa peça para ver para que serve.</p>
+    <p class="nogl" id="nogl" hidden>Seu navegador não abriu o modelo 3D. O texto ao lado e a seção de contas trazem todas as medidas.</p>
+  </div>
+
+  <div class="steps" id="chapters">
+    <article class="chap on hero" id="inicio" data-chap="inicio" aria-labelledby="h1">
+      <h1 id="h1">Abrigo, água e ração para animais de rua, num só volume.</h1>
+      <p class="lede">Um palete, duas telhas e um cano de PVC. O abrigo fica de um lado, a comida e a água do outro, com uma divisória no meio. Sem eletricidade e sem bomba.</p>
+      <dl class="facts">
+        <div><dt>Estado</dt><dd>Projeto aberto, nunca montado</dd></div>
+        <div><dt>Região</dt><dd>Serve a qualquer lugar: você confere o clima da sua cidade</dd></div>
+        <div><dt>Licença</dt><dd>Texto e desenhos CC BY-SA 4.0, código MIT</dd></div>
+      </dl>
+      <p class="actions"><a class="btn" href="#regiao">Conferir para a minha cidade</a><a class="btn ghost" href="#contas">Ver as contas</a></p>
+      <p class="scrollcue">Role a página: o modelo mostra cada parte.</p>
+    </article>
   </div>
 </section>
 
-<section class="sec" id="problema" aria-labelledby="h-problema">
+<section class="sec" id="porque" aria-labelledby="h-porque">
   <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-problema">Os abrigos não dão conta. O cuidado acontece na rua.</h2></header>
+    <header class="sec-h"><h2 id="h-porque">Os abrigos não dão conta. O cuidado acontece na rua.</h2></header>
     <div class="sec-b">
       <p class="big">Cerca de <b>4,8 milhões</b> de cães e gatos vivem em situação de vulnerabilidade no Brasil, segundo o Instituto Pet Brasil. Cerca de <b>201 mil</b> estão com ONGs e protetores independentes: 92% gatos e 8% cães <a class="cite" data-cite="cnn"></a>.</p>
-      <p>A diferença é grande. Muita gente já alimenta os animais do próprio bairro. Esta estação é um desenho aberto para quem quer fazer isso com abrigo, água e ração protegidos da chuva.</p>
-    </div>
-  </div>
-</section>
-
-<section class="sec alt" id="funciona" aria-labelledby="h-funciona">
-  <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-funciona">Começamos pelo que já funciona na rua</h2></header>
-    <div class="sec-b">
-      <p class="lead">Comedouros e bebedouros de cano de PVC já são usados por câmaras municipais, polícia e grupos de voluntários. A estação parte deles e acrescenta o abrigo.</p>
+      <p>Muita gente já alimenta os animais do próprio bairro. Comedouros e bebedouros de cano de PVC já são usados por câmaras municipais, polícia e grupos de voluntários. A estação parte deles e acrescenta o abrigo.</p>
       <ul class="proof" id="proof"></ul>
     </div>
   </div>
 </section>
 
-<section class="sec" id="estacao" aria-labelledby="h-estacao">
-  <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-estacao">Cinco peças num volume</h2><p class="lead">Cada botão leva ao modelo e acende a peça.</p></header>
-    <div class="sec-b"><div class="parts" id="parts"></div></div>
-  </div>
-</section>
-
-<section class="sec alt" id="engenharia" aria-labelledby="h-eng">
+<section class="sec alt" id="contas" aria-labelledby="h-eng">
   <div class="wrap">
     <header class="wide-h"><h2 id="h-eng">As contas por trás de cada medida</h2><p class="lead">Cada número sai da mesma planilha que gera o modelo 3D. O que ainda é estimativa leva essa marca e precisa ser medido na primeira estação.</p></header>
     <div class="eng">
@@ -100,35 +85,33 @@
 </section>
 
 <section class="sec" id="regiao" aria-labelledby="h-regiao">
-  <div class="wrap">
-    <header class="wide-h"><h2 id="h-regiao">E na sua cidade?</h2><p class="lead">O projeto serve a qualquer lugar. Dois números do clima da sua cidade mostram se a chuva chega à comida e se a água pode congelar. Os dois campos são opcionais e nada sai do seu navegador.</p></header>
-    <div class="region-grid">
-      <div>
-        <form id="region" class="region" autocomplete="off" aria-label="Clima da sua cidade">
-          <label>Vento num dia de chuva forte, em km/h
-            <input name="vRain" type="number" min="0" max="250" step="1" inputmode="decimal">
-          </label>
-          <label>Temperatura mais baixa do ano, em °C
-            <input name="tmin" type="number" min="-60" max="60" step="1" inputmode="decimal">
-          </label>
-          <button type="reset" id="region-reset">Limpar</button>
-        </form>
-        <div class="where">
-          <h3>Onde achar os números</h3>
-          <p>No aplicativo de clima da sua cidade, ou nas Normais Climatológicas do INMET <a class="cite" data-cite="inmet"></a>. O INMET não informa o vento durante a chuva: use o que o aplicativo mostra num dia de temporal.</p>
-          <h3>Para onde virar a frente</h3>
-          <p>Veja de que lado a chuva bate na janela da sua casa. Coloque a estação com as costas para esse lado: a chuva cai na parede de trás e a porta fica abrigada do vento, como a Alley Cat Allies recomenda <a class="cite" data-cite="aca"></a>.</p>
-        </div>
-      </div>
+  <div class="wrap grid">
+    <header class="sec-h"><h2 id="h-regiao">E na sua cidade?</h2><p class="lead">O projeto serve a qualquer lugar. Dois números do clima da sua cidade mostram se a chuva chega à comida e se a água pode congelar. Os dois campos são opcionais e nada sai do seu navegador.</p></header>
+    <div class="sec-b">
+      <form id="region" class="region" autocomplete="off" aria-label="Clima da sua cidade">
+        <label>Vento num dia de chuva forte, em km/h
+          <input name="vRain" type="number" min="0" max="250" step="1" inputmode="decimal">
+        </label>
+        <label>Temperatura mais baixa do ano, em °C
+          <input name="tmin" type="number" min="-60" max="60" step="1" inputmode="decimal">
+        </label>
+        <button type="reset" id="region-reset">Limpar</button>
+      </form>
       <div id="region-out" class="region-out" role="status" aria-live="polite"></div>
+      <div class="where">
+        <h3>Onde achar os números</h3>
+        <p>No aplicativo de clima da sua cidade, ou nas Normais Climatológicas do INMET <a class="cite" data-cite="inmet"></a>. O INMET não informa o vento durante a chuva: use o que o aplicativo mostra num dia de temporal.</p>
+        <h3>Para onde virar a frente</h3>
+        <p>Veja de que lado a chuva bate na janela da sua casa. Coloque a estação com as costas para esse lado: a chuva cai na parede de trás e a porta fica abrigada do vento, como a Alley Cat Allies recomenda <a class="cite" data-cite="aca"></a>.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="sec alt" id="caminhos" aria-labelledby="h-caminhos">
+<section class="sec alt" id="ideias" aria-labelledby="h-caminhos">
   <div class="wrap">
-    <header class="wide-h"><h2 id="h-caminhos">Outros caminhos que o projeto estudou</h2><p class="lead" id="caminhos-why"></p></header>
-    <div class="scroll" tabindex="0" role="region" aria-label="Comparação entre os três caminhos"><table class="paths" id="paths"></table></div>
+    <header class="wide-h"><h2 id="h-caminhos">Outras ideias que o projeto estudou</h2><p class="lead" id="caminhos-why"></p></header>
+    <div class="scroll" tabindex="0" role="region" aria-label="Comparação entre as três ideias"><table class="paths" id="paths"></table></div>
   </div>
 </section>
 
@@ -140,23 +123,19 @@
 </section>
 
 <section class="sec alt" id="montagem" aria-labelledby="h-mont">
-  <div class="wrap">
-    <header class="wide-h"><h2 id="h-mont">Montagem em sete passos</h2><p class="lead">Serra circular com disco de vídea para a telha, furadeira ou parafusadeira, trena, nível, luvas, máscara e óculos.</p></header>
-    <ol class="steps" id="steps"></ol>
-  </div>
-</section>
-
-<section class="sec" id="cuidar" aria-labelledby="h-cuidar">
   <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-cuidar">Rotina de cuidado</h2><p class="lead">Rotina proposta. Ainda não foi testada numa estação montada.</p></header>
+    <header class="sec-h"><h2 id="h-mont">Montagem em sete passos</h2><p class="lead">Serra circular com disco de vídea para a telha, furadeira ou parafusadeira, trena, nível, luvas, máscara e óculos.</p></header>
     <div class="sec-b">
+      <ol class="steps-list" id="steps-list"></ol>
+      <h3 class="sub">Rotina de cuidado</h3>
+      <p class="note-top">Rotina proposta. Ainda não foi testada numa estação montada.</p>
       <ul class="routine" id="routine"></ul>
       <p class="note">Sem um responsável, não instale. A lei de São José dos Campos exige tutor cadastrado <a class="cite" data-cite="sjc"></a> e o projeto de Serra exige termo de compromisso dos voluntários <a class="cite" data-cite="serra"></a>.</p>
     </div>
   </div>
 </section>
 
-<section class="sec alt" id="estado" aria-labelledby="h-estado">
+<section class="sec" id="estado" aria-labelledby="h-estado">
   <div class="wrap grid">
     <header class="sec-h"><h2 id="h-estado">O que está pronto e o que falta</h2></header>
     <div class="sec-b"><div class="status" id="status"></div></div>

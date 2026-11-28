@@ -111,7 +111,7 @@ test('chuva de frente: ângulo conferido por um raio contra as peças do modelo'
   const blockers = S.parts.filter((p) => ['verga', 'terca-frente', 'telha', 'telha-corte', 'frente'].includes(p.meta.id)).map((p) => p.mesh);
   const shoot = (deg) => {
     const a = (deg * Math.PI) / 180, dir = new THREE.Vector3(0, Math.cos(a), Math.sin(a));
-    return new THREE.Raycaster(m.clone().add(new THREE.Vector3(0, 0, 0.002)), dir).intersectObjects(blockers, false).length;
+    return new THREE.Raycaster(m.clone().add(new THREE.Vector3(0, 0, 0.002)), dir).intersectObjects(blockers, true).length;
   };
   assert.equal(shoot(K.rainDeg + 1), 0, 'acima do ângulo a chuva chega');
   assert.ok(shoot(K.rainDeg - 1) > 0, 'abaixo do ângulo a verga segura');
