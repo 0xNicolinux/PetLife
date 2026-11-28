@@ -106,12 +106,12 @@ test('boca do bebedouro mais alta que o nível de equilíbrio', () => {
   assert.ok(near(o.rimLow, MOUTH_RIM_Y, 1e-6));
 });
 
-test('boca cortada na diagonal: plano de corte vertical, borda de baixo mais curta que a de cima', () => {
+test('boca cortada na diagonal como uma colher: borda toda na altura do centro, ponta de baixo avança', () => {
   for (const id of ['agua', 'racao']) {
     const b = bb(`${id}-boca`), o = S.info.outlets[id], r = D.pipe.od / 2;
-    assert.ok(near(b.max.z, MOUTH_Z, 0.002), `${id}: o corte fica num plano vertical`);
-    assert.ok(near(b.max.y, o.mouth.y + Math.SQRT2 * r, 0.003), `${id}: a borda de cima sobe um raio e meio acima do centro`);
-    assert.ok(near(o.rimLow, o.mouth.y - Math.SQRT2 * r, 1e-6), `${id}: a de baixo desce o mesmo`);
+    assert.ok(near(b.max.y, o.mouth.y, 0.002), `${id}: o corte fica num plano horizontal`);
+    assert.ok(near(b.max.z, o.mouth.z + Math.SQRT2 * r, 0.003), `${id}: a borda de baixo avança um diâmetro e meio além do centro`);
+    assert.ok(o.rimLow > S.info.waterY + 0.02, `${id}: borda acima da água`);
   }
 });
 
