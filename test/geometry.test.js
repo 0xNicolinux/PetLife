@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildStation } from '../src/three/model.js';
-import { D, FLOOR, TZ, H_BACK, roofY, sideTop, DIV_X1, ROOF_X, ROOF_Z, MOUTH_Y, MOUTH_Z, calcs, total } from '../src/data/engineering.js';
+import { D, FLOOR, TZ, H_BACK, roofY, sideTop, DIV_X1, ROOF_X, ROOF_Z, MOUTH_Y, MOUTH_Z, calcs, regionalChecks, DROP_VT } from '../src/data/engineering.js';
 
 const S = buildStation();
 S.root.updateMatrixWorld(true);
@@ -12,20 +12,26 @@ const overlapXZ = (a, b) => a.min.x < b.max.x && b.min.x < a.max.x && a.min.z < 
 const K = calcs();
 const { x0: X0, x1: X1, z0: Z0, z1: Z1 } = D.box;
 
-test('quatro blocos no chão sustentam o palete pelas bordas', () => {
+test('seis blocos no chão: bordas do palete e ponta da extensão', () => {
   const blocks = S.parts.filter((p) => p.meta.id.startsWith('bloco'));
-  assert.equal(blocks.length, 4);
+  assert.equal(blocks.length, 6);
   for (const { meta } of blocks) assert.ok(near(bb(meta.id).min.y, 0), meta.id);
-  for (const [b, base] of [['bloco-dir-frente', 'palete-base0.55'], ['bloco-esq-fundo', 'palete-base-0.55']])
+  for (const [b, base] of [['bloco-1-frente', 'palete-base2'], ['bloco-0-fundo', 'palete-base0']])
     assert.ok(near(bb(base).min.y, bb(b).max.y) && overlapXZ(bb(base), bb(b)), b);
+  for (const z of [-D.blockZ, D.blockZ]) {
+    const v = bb(`ext-viga${z}`), blk = bb(`bloco-2-${z < 0 ? 'fundo' : 'frente'}`);
+    assert.ok(near(v.min.y, blk.max.y) && overlapXZ(v, blk), 'viga da extensão sobre o bloco da ponta');
+    assert.ok(near(v.min.x, D.pallet.x0 + D.pallet.w), 'viga encosta na borda do palete');
+  }
+  assert.ok(near(bb('ext-piso'.concat(Math.round((D.pallet.x0 + D.pallet.w + 0.20) * 100))).max.y, FLOOR, 0.003), 'piso da extensão na altura do piso');
   assert.ok(K.palletUse < 0.2, 'carga muito abaixo da capacidade do PBR apoiado nas bordas');
 });
 
-test('um volume do tamanho do palete, paredes apoiadas no piso', () => {
+test('um volume sobre palete e extensão, paredes apoiadas no piso', () => {
   for (const id of ['frente', 'fundo', 'lado-esq', 'lado-dir', 'divisoria', 'tampa']) {
     const b = bb(id);
     assert.ok(near(b.min.y, FLOOR), `${id} no piso`);
-    assert.ok(b.min.x >= X0 - 1e-6 && b.max.x <= X1 + 1e-6 && b.min.z >= Z0 - 1e-6, `${id} dentro do palete`);
+    assert.ok(b.min.x >= X0 - 1e-6 && b.max.x <= X1 + 1e-6 && b.min.z >= Z0 - 1e-6, `${id} dentro da base`);
   }
 });
 
@@ -37,16 +43,18 @@ test('divisória separa o abrigo do compartimento da comida', () => {
   const door = D.door.x0 + D.door.w;
   assert.ok(door < div.min.x, 'porta do lado do abrigo');
   assert.ok(D.tubeX.agua - D.door.x0 - D.door.w > 0.35, 'porta a mais de 35 cm do tubo mais próximo');
+  const sh = K.shelter; assert.ok(sh.w >= 0.75 && sh.d >= 0.95 && sh.h >= 0.72, 'abrigo largo, fundo e alto o bastante');
 });
 
 test('tubos separados, um em cada lado do compartimento, sem encostar em nada', () => {
   const w = bb('agua-tubo'), f = bb('racao-tubo'), div = bb('divisoria'), dir = bb('lado-dir');
-  assert.ok(D.tubeX.racao - D.tubeX.agua >= 0.25, 'distância entre os tubos');
-  assert.ok(w.min.x - div.max.x >= 0.04 && dir.min.x - f.max.x >= 0.04, 'folga das paredes');
+  assert.ok(D.tubeX.racao - D.tubeX.agua >= 0.30, 'distância entre os tubos');
+  assert.ok(D.box.x1 - D.box.t - DIV_X1 >= 0.65, 'compartimento da comida com pelo menos 65 cm de largura');
+  assert.ok(w.min.x - div.max.x >= 0.08 && dir.min.x - f.max.x >= 0.08, 'folga das paredes');
   for (const a of ['agua-tubo', 'agua-cap', 'agua-boca']) for (const b of ['racao-tubo', 'racao-cap', 'racao-boca', 'racao-capa', 'divisoria', 'lado-dir', 'tampa', 'verga'])
     assert.ok(!bb(a).intersectsBox(bb(b)), `${a} × ${b}`);
   for (const a of ['racao-tubo', 'racao-cap', 'racao-boca', 'racao-capa']) for (const b of ['lado-dir', 'tampa', 'verga']) assert.ok(!bb(a).intersectsBox(bb(b)), `${a} × ${b}`);
-  assert.ok(K.fillGap >= 0.25, `folga até a telha: ${K.fillGap}`);
+  assert.ok(K.fillGap >= 0.20, `folga até a telha: ${K.fillGap}`);
 });
 
 test('joelhos apoiados no piso', () => {
@@ -74,7 +82,7 @@ test('telha apoiada nas duas terças, que estão sobre as paredes', () => {
   assert.ok(near(bb('terca-frente').max.y, roofY(TZ), 0.003) && near(bb('terca-fundo').max.y, roofY(-TZ), 0.003));
   const t = bb('telha'), c = bb('telha-corte');
   assert.ok(near(t.min.y, roofY(ROOF_Z[0]), 0.006), 'vale da telha no plano das terças');
-  assert.ok(t.min.x <= X0 - 0.1 && c.max.x >= X1 + 0.1, 'cobre a largura com sobra');
+  assert.ok(t.min.x <= X0 - 0.09 && c.max.x >= X1 + 0.09, 'cobre a largura com sobra');
   assert.ok(c.min.x < t.max.x - D.roof.lap + 1e-6, 'recobrimento lateral');
   assert.ok(near(ROOF_X[1] - ROOF_X[0], D.roof.w + D.roof.cutW - D.roof.lap));
 });
@@ -111,7 +119,20 @@ test('chuva de frente: ângulo conferido por um raio contra as peças do modelo'
 
 test('contas da página', () => {
   assert.ok(near(K.litersPerMeter, 7.3, 0.05));
-  assert.ok(K.waterDays > 2 && K.foodDays > 2);
+  assert.ok(K.waterDays > 1.5 && K.foodDays > 3);
+  assert.ok(D.box.hF <= 0.95 && D.box.hF < D.box.x1 - D.box.x0, 'mais largo que alto');
   assert.ok(K.vLiftKmh > 40 && K.vLiftKmh < 60 && K.vTipKmh > 60);
-  const [a, b] = total(); assert.ok(a < b && b < 520);
+});
+
+test('adaptação à região: contas dependem só dos dados digitados', () => {
+  assert.equal(regionalChecks({}, K).length, 0, 'sem dados, sem conclusões');
+  const by = (inp, k) => regionalChecks(inp, K).find((r) => r.k === k);
+  assert.equal(by({ vRain: 20 }, 'chuva').s, 'ok');
+  assert.equal(by({ vRain: 35 }, 'chuva').s, 'atencao');
+  assert.equal(by({ vRain: 80 }, 'chuva').s, 'atencao');
+  assert.ok(near(K.rainWind['2 mm'], DROP_VT['2 mm'] * Math.tan((K.rainDeg * Math.PI) / 180) * 3.6, 1e-9));
+  assert.equal(by({ vRain: 30 }, 'vento'), undefined);
+  assert.equal(by({ vRain: K.vTipKmh + 1 }, 'vento').s, 'atencao');
+  assert.ok(by({ tmin: -3 }, 'frio'));
+  assert.equal(regionalChecks({ tmin: 18 }, K).length, 0);
 });

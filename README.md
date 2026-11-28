@@ -1,8 +1,8 @@
 # PetLife
 
-Projeto aberto de um ponto de cuidado para cães e gatos comunitários: abrigo elevado, comedouro e bebedouro de PVC por gravidade e placa com o contato do cuidador. A página mostra o ponto em 3D, as medidas, as contas, a lista de materiais e a montagem.
+Projeto aberto de uma estação com abrigo, comida e água para animais de rua: abrigo elevado, comedouro e bebedouro de PVC por gravidade e placa com o contato do cuidador. A página mostra a estação em 3D, as medidas, as contas, a lista de materiais e a montagem.
 
-> **Estado:** projeto digital. Nenhum ponto foi montado ainda. Os valores marcados como estimativa precisam ser medidos no primeiro protótipo, e a instalação precisa de um cuidador responsável e de avaliação veterinária.
+> **Estado:** projeto digital. Nenhuma estação foi montada ainda. Os valores marcados como estimativa precisam ser medidos na primeira estação montada, e a instalação precisa de um cuidador responsável e de avaliação veterinária.
 
 ## Como rodar
 

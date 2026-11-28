@@ -1,12 +1,13 @@
 // Visualizador 3D: cena, câmera, rótulos de medida, vista explodida e toque nas peças.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildStation } from './model.js';
 import { esc, nf, $ } from '../page/format.js';
 
-const HOME = { p: new THREE.Vector3(0.75, 1.45, 3.45), t: new THREE.Vector3(0.0, 0.68, 0.0) };
+const HOME = { p: new THREE.Vector3(0.7, 1.3, 4.5), t: new THREE.Vector3(0.12, 0.5, 0.0) };
 
-/** Rótulos: [âncora em model.anchors, texto, lado ('l' = à esquerda do ponto), destaque]. */
+/** Rótulos: [âncora em model.anchors, texto, lado ('l' = à esquerda da estação), destaque]. */
 const labelsFor = (K) => [
   ['agua', 'Boca da água', 'l', false],
   ['boca', 'Boca da ração', '', false],
@@ -26,6 +27,7 @@ export function initViewer(stage, K) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   stage.prepend(renderer.domElement);
 
@@ -33,19 +35,26 @@ export function initViewer(stage, K) {
   const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
   const S = buildStation();
   scene.add(S.root);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a968c, 1.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(2.5, 4.5, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 12 });
-  sun.shadow.bias = -0.0004; scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.22 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  // luz: reflexo de ambiente suave (PVC e telha), sol quente de um lado e chão de asfalto que recebe a sombra
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; pm.dispose();
+  scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x3a3630, 0.7));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+  sun.position.set(2.8, 4.2, 3.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 12 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01; scene.add(sun);
+  const fade = document.createElement('canvas'); fade.width = fade.height = 128;
+  { const c = fade.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#fff'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(3.2, 72), new THREE.MeshStandardMaterial({ color: 0x2b2e32, roughness: 1, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(fade) }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.5 }));
+  shade.rotation.x = -Math.PI / 2; shade.receiveShadow = true; scene.add(shade);
 
   const ctl = new OrbitControls(cam, renderer.domElement);
-  Object.assign(ctl, { enableDamping: true, minDistance: 1.6, maxDistance: 7, maxPolarAngle: Math.PI * 0.49, enablePan: false });
+  Object.assign(ctl, { enableDamping: true, minDistance: 1.8, maxDistance: 8, maxPolarAngle: Math.PI * 0.49, enablePan: false });
   const home = () => {
     const asp = stage.clientWidth / stage.clientHeight;
-    cam.position.copy(HOME.p).sub(HOME.t).multiplyScalar(asp < 1.2 ? 1.2 / Math.sqrt(asp) : 1).add(HOME.t);
+    cam.position.copy(HOME.p).sub(HOME.t).multiplyScalar(asp < 1.2 ? 1.45 / Math.sqrt(asp) : 1).add(HOME.t);
     ctl.target.copy(HOME.t); ctl.update();
   };
   const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };

@@ -1,17 +1,31 @@
-// Modelo 3D do Ponto PetLife, construído só a partir de engineering.js.
+// Modelo 3D da estação PetLife, construído só a partir de engineering.js.
 // Cada peça declara em que está apoiada (on), para o teste conferir que nada flutua.
 import * as THREE from 'three';
 import { D, FLOOR, TAN, TZ, H_BACK, roofY, sideTop, DIV_X0, DIV_X1, ROOF_Z } from '../data/engineering.js';
 
+/** Veio de madeira desenhado num canvas; só no navegador (nos testes não há document). */
+function grain(base, dark) {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d'); if (!c) return null;
+  c.fillStyle = base; c.fillRect(0, 0, 256, 256);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 90; i++) { c.strokeStyle = dark; c.globalAlpha = 0.05 + rnd() * 0.18; c.lineWidth = 0.5 + rnd() * 1.8; const y = rnd() * 256; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(80, y + (rnd() - 0.5) * 7, 170, y + (rnd() - 0.5) * 7, 256, y + (rnd() - 0.5) * 4); c.stroke(); }
+  c.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(2, 2); t.anisotropy = 4;
+  return t;
+}
+
 export function materials() {
   const m = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
+  const wood = (base, dark, o = {}) => { const map = grain(base, dark); return m(map ? 0xffffff : base, { map, roughness: 0.8, ...o }); };
   return {
-    concrete: m(0x9d9d97), pine: m(0xc89b5f), pineDark: m(0xa87b43), pineEnd: m(0xb3854c),
-    fibro: m(0xb9bab4, { side: THREE.DoubleSide }), pvc: m(0xf4f4f1, { roughness: 0.45, side: THREE.DoubleSide }),
-    rubber: m(0x3b3b3b, { side: THREE.DoubleSide }), steel: m(0x8e9296, { metalness: 0.6, roughness: 0.4 }),
-    sign: m(0xffe600, { roughness: 0.6 }), water: m(0x3d8fd6, { roughness: 0.15, transparent: true, opacity: 0.85 }),
-    kibble: m(0x8a5a2b), seam: m(0x7d5a31),
-    capWater: m(0x2f6fd0, { roughness: 0.5 }), capFood: m(0x8a5a2b, { roughness: 0.5 }),
+    concrete: m(0x8f918c, { roughness: 0.95 }), pine: wood('#c89b5f', '#7c5426'), pineDark: wood('#a87b43', '#5e3d17'), pineEnd: m(0xb3854c),
+    fibro: m(0xb4b7b1, { side: THREE.DoubleSide, roughness: 0.9 }), pvc: m(0xf1f1ec, { roughness: 0.38, side: THREE.DoubleSide }),
+    rubber: m(0x2c2c2c, { side: THREE.DoubleSide }), steel: m(0x8e9296, { metalness: 0.6, roughness: 0.4 }),
+    sign: m(0xffd100, { roughness: 0.6 }), water: m(0x1f62b5, { roughness: 0.1, transparent: true, opacity: 0.85 }),
+    kibble: m(0x7a4a2a), seam: m(0x6d4b24),
+    capWater: m(0x1f62b5, { roughness: 0.45 }), capFood: m(0x7a4a2a, { roughness: 0.5 }),
   };
 }
 
@@ -26,16 +40,20 @@ export function buildStation() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, t, hF } = D.box;
 
-  // ---------- base: blocos e palete ----------
-  const B = D.block;
-  for (const [sx, side] of [[-1, 'esq'], [1, 'dir']]) for (const [sz, end] of [[-1, 'fundo'], [1, 'frente']])
-    add(box(B.w, B.h, B.d, M.concrete, sx * D.blockX, 0, sz * D.blockZ), { id: `bloco-${side}-${end}`, group: G.base, name: 'Bloco de concreto deitado', fn: 'Apoia a borda do palete e afasta a madeira da umidade e da enxurrada.', on: 'chão' });
-  const xs = [-0.55, 0, 0.55], zs = [-0.45, 0, 0.45];
-  for (const x of xs) add(box(0.10, 0.02, 1.0, M.pineDark, x, B.h, 0), { id: `palete-base${x}`, group: G.base, name: 'Palete: tábua de baixo', fn: 'Base do palete.', on: x === 0 ? 'travessas' : 'blocos' });
-  for (const x of xs) for (const z of zs) add(box(0.10, 0.08, 0.10, M.pineEnd, x, B.h + 0.02, z), { id: `palete-taco${x}${z}`, group: G.base, name: 'Palete: taco', fn: 'Separa as tábuas do palete.', on: `palete-base${x}` });
-  for (const z of zs) add(box(D.pallet.w, 0.022, 0.10, M.pineDark, 0, B.h + 0.10, z), { id: `palete-travessa${z}`, group: G.base, name: 'Palete: travessa', fn: 'Amarra os tacos.', on: 'tacos' });
-  Array.from({ length: 7 }, (_, i) => -0.55 + i * (1.1 / 6)).forEach((x, i) =>
+  // ---------- base: blocos, palete e extensão do piso ----------
+  const B = D.block, PX = D.pallet.x0 + D.pallet.w / 2;
+  D.blockXs.forEach((bx, i) => { for (const [sz, end] of [[-1, 'fundo'], [1, 'frente']])
+    add(box(B.w, B.h, B.d, M.concrete, bx, 0, sz * D.blockZ), { id: `bloco-${i}-${end}`, group: G.base, name: 'Bloco de concreto deitado', fn: 'Apoia a borda do palete (ou a ponta da extensão) e afasta a madeira da umidade e da enxurrada.', on: 'chão' }); });
+  const xs = [-0.55, 0, 0.55].map((x) => x + PX), zs = [-0.45, 0, 0.45];
+  xs.forEach((x, i) => add(box(0.10, 0.02, 1.0, M.pineDark, x, B.h, 0), { id: `palete-base${i}`, group: G.base, name: 'Palete: tábua de baixo', fn: 'Base do palete.', on: i === 1 ? 'travessas' : 'blocos' }));
+  xs.forEach((x, i) => zs.forEach((z, j) => add(box(0.10, 0.08, 0.10, M.pineEnd, x, B.h + 0.02, z), { id: `palete-taco${i}${j}`, group: G.base, name: 'Palete: taco', fn: 'Separa as tábuas do palete.', on: `palete-base${i}` })));
+  zs.forEach((z, j) => add(box(D.pallet.w, 0.022, 0.10, M.pineDark, PX, B.h + 0.10, z), { id: `palete-travessa${j}`, group: G.base, name: 'Palete: travessa', fn: 'Amarra os tacos.', on: 'tacos' }));
+  Array.from({ length: 7 }, (_, i) => PX - 0.55 + i * (1.1 / 6)).forEach((x, i) =>
     add(box(0.10, 0.022, 1.0, M.pine, x, B.h + 0.122, 0), { id: `palete-piso${i}`, group: G.base, name: 'Palete: tábua do piso', fn: 'Piso a 28 cm do chão.', on: 'travessas' }));
+  // extensão: duas vigas de 30 cm parafusadas na borda do palete, apoiadas no bloco da ponta, e duas tábuas de piso
+  const EX0 = D.pallet.x0 + D.pallet.w;
+  for (const z of [-D.blockZ, D.blockZ]) add(box(D.ext, D.extBeam.h, D.extBeam.d, M.pineDark, EX0 + D.ext / 2, B.h, z), { id: `ext-viga${z}`, group: G.base, name: 'Extensão: viga de 30 cm', fn: 'Parafusada na lateral do palete e apoiada no bloco da ponta: segura o piso do compartimento da comida.', on: 'bloco da ponta' });
+  for (const x of [EX0 + 0.04, EX0 + 0.20]) add(box(0.10, 0.022, 1.0, M.pine, x, B.h + 0.122, 0), { id: `ext-piso${Math.round(x * 100)}`, group: G.base, name: 'Extensão: tábua do piso', fn: 'Continua o piso do palete até a parede direita.', on: 'vigas da extensão' });
 
   // ---------- paredes ----------
   const extrudeXY = (pts, hole, mat, z) => {
@@ -71,12 +89,12 @@ export function buildStation() {
   sideWall(X1 - t, 'lado-dir', 'Parede direita do compartimento', 'Fecha a comida e a água contra chuva com vento de lado.', G.tubos);
   // forro do abrigo
   add(box(DIV_X0 - X0 - t, 0.02, zi1 - zi0, M.pineDark, (X0 + t + DIV_X0) / 2, FLOOR + D.ceil, (zi0 + zi1) / 2),
-    { id: 'forro', group: G.casa, name: `Forro do abrigo a ${Math.round(D.ceil * 100)} cm`, fn: 'Deixa o abrigo do tamanho de um cão: espaço menor guarda o calor do corpo. O vão acima dele, até a telha, é ventilado pelas ondas da telha sobre as terças.', on: 'paredes' });
+    { id: 'forro', group: G.casa, name: `Forro do abrigo a ${Math.round(D.ceil * 100)} cm`, fn: 'Limita a altura do abrigo: abrigos grandes perdem calor rápido (Alley Cat Allies). O vão acima dele, até a telha, é aberto pelas ondas da telha sobre as terças.', on: 'paredes' });
   // cortina de tiras na porta
   for (let i = 0; i < 5; i++) {
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.05, D.door.h - 0.03), M.rubber);
     strip.position.set(dx0 + 0.03 + i * 0.06, FLOOR + dy0 + D.door.h / 2 - 0.01, Z1 + 0.004);
-    add(strip, { id: `cortina${i}`, group: G.casa, name: 'Cortina de câmara de pneu', fn: 'Tiras soltas: o animal passa, o vento e a chuva quase não.', on: 'pendurada' });
+    add(strip, { id: `cortina${i}`, group: G.casa, name: 'Cortina de tiras', fn: 'Tiras flexíveis e soltas, para o animal passar.', on: 'pendurada' });
   }
 
   // ---------- telhado: terças e duas telhas caindo para o fundo ----------
@@ -90,12 +108,12 @@ export function buildStation() {
     g.computeVertexNormals(); g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, M.fibro);
     m.rotation.x = -theta; m.position.set(xc, roofY(0), 0); m.userData.noRecv = true;
-    return add(m, { id, group: G.telhado, name, fn: 'Fibrocimento 6 mm. Cai 10° para o fundo, longe da porta e da comida; beiral de 26 cm na frente e no fundo.', on: 'terças' });
+    return add(m, { id, group: G.telhado, name, fn: 'Fibrocimento 6 mm. Cai para o fundo, longe da porta e da comida.', on: 'terças' });
   };
   const rx0 = D.roof.x0;
   sheet(D.roof.w, rx0 + D.roof.w / 2, 'telha', 'Telha 1,53 × 1,10 m');
   const cx0 = rx0 + D.roof.w - D.roof.lap;
-  sheet(D.roof.cutW, cx0 + D.roof.cutW / 2, 'telha-corte', 'Telha 1,53 m cortada com 40 cm');
+  sheet(D.roof.cutW, cx0 + D.roof.cutW / 2, 'telha-corte', `Telha 1,53 m cortada com ${Math.round(D.roof.cutW * 100)} cm`);
 
   // ---------- comedouro e bebedouro de PVC ----------
   const ro = D.pipe.od / 2, ri = D.pipe.id / 2, roJ = 0.056, R = D.bendR;
@@ -165,17 +183,17 @@ export function buildStation() {
   if (cv && cv.getContext) {
     cv.width = 512; cv.height = 320; const c = cv.getContext('2d');
     if (c) {
-      c.fillStyle = '#ffe600'; c.fillRect(0, 0, 512, 320); c.fillStyle = '#000';
-      c.font = '700 64px Archivo, Arial, sans-serif'; c.fillText('Pet', 32, 92); c.fillText('comunitário', 32, 164);
-      c.font = '500 34px Archivo, Arial, sans-serif'; c.fillText('Cuidador:', 32, 236); c.fillRect(200, 244, 280, 3);
+      c.fillStyle = '#ffd100'; c.fillRect(0, 0, 512, 320); c.fillStyle = '#000';
+      c.font = "800 64px 'Big Shoulders Display', Arial Narrow, sans-serif"; c.fillText('Pet', 32, 92); c.fillText('comunitário', 32, 164);
+      c.font = "500 34px 'Public Sans', Arial, sans-serif"; c.fillText('Cuidador:', 32, 236); c.fillRect(200, 244, 280, 3);
       c.fillText('Contato:', 32, 292); c.fillRect(186, 300, 294, 3);
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; signMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
     }
   }
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.006), [M.sign, M.sign, M.sign, M.sign, signMat, M.sign]);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.125, 0.006), [M.sign, M.sign, M.sign, M.sign, signMat, M.sign]);
   const SIGN_X = (dx0 + D.door.w + DIV_X0) / 2;
   sign.position.set(SIGN_X, FLOOR + 0.62, Z1 + 0.003);
-  add(sign, { id: 'placa', group: G.sinal, name: 'Placa “Pet comunitário”', fn: 'Nome e contato do cuidador: várias leis municipais pedem essa identificação.', on: 'frente' });
+  add(sign, { id: 'placa', group: G.sinal, name: 'Placa “Pet comunitário”', fn: 'Nome e contato do cuidador: a lei de São José dos Campos pede essa identificação.', on: 'frente' });
 
   // ---------- vista explodida ----------
   const explode = {
