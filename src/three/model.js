@@ -154,6 +154,18 @@ export function buildStation() {
   add(box(0.05, 0.05, bz1 - bz0, M.pine, D.beamX, boardTop + 0.05, (bz0 + bz1) / 2), { id: 'viga', group: G.tubos, name: 'Viga da telha', fn: 'Caibro 5 × 5 cm sobre a travessa superior, entre os dois tubos. A telha é parafusada nela e nos calços da casinha.', on: 'sarrafo-topo' });
   add(box(frameX0 - BOX_X1, 0.06, 0.04, M.pine, (frameX0 + BOX_X1) / 2, 0.82, FRAME_Z), { id: 'mao-francesa', group: G.tubos, name: 'Travessa de ancoragem', fn: 'Liga o suporte à parede lateral da casinha para ele não balançar.', on: 'parede lateral e suporte' });
 
+  // Nicho: parede lateral e parede do fundo. Com a parede alta da casinha do outro lado,
+  // os tubos ficam fechados dos lados e atrás; só a frente fica aberta para o animal.
+  const NX1 = D.niche.x1, NT = D.niche.t;
+  add(box(NT, roofLine(NX1 - NT) - FLOOR, BOX_FRONT_Z - BOX_BACK_Z, M.pine, NX1 - NT / 2, FLOOR, (BOX_BACK_Z + BOX_FRONT_Z) / 2),
+    { id: 'nicho-lado', group: G.tubos, name: 'Parede lateral do nicho', fn: 'Tábuas de palete do piso até a telha. Fecha o lado da ração contra chuva com vento lateral.', on: 'piso do palete' });
+  const nb = new THREE.Shape();
+  // topo 5 cm abaixo dos vales da telha, para a viga passar por cima
+  nb.moveTo(BOX_X1, 0); nb.lineTo(NX1 - NT, 0); nb.lineTo(NX1 - NT, roofLine(NX1 - NT) - FLOOR - 0.052); nb.lineTo(BOX_X1, roofLine(BOX_X1) - FLOOR - 0.052); nb.closePath();
+  const nbm = new THREE.Mesh(new THREE.ExtrudeGeometry(nb, { depth: NT, bevelEnabled: false }), M.pine);
+  nbm.position.set(0, FLOOR, BOX_BACK_Z);
+  add(nbm, { id: 'nicho-fundo', group: G.tubos, name: 'Parede do fundo do nicho', fn: 'Continua a parede do fundo da casinha atrás dos tubos.', on: 'piso do palete' });
+
   // ---------- placa de animal comunitário ----------
   const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   let signMat = M.sign;

@@ -50,6 +50,21 @@ test('telha cobre os tubos e as bocas de água e ração', () => {
   }
 });
 
+test('nicho fechado dos lados e atrás, aberto na frente', () => {
+  const lado = bb('nicho-lado'), fundo = bb('nicho-fundo'), casa = bb('lado-dir');
+  for (const id of ['agua', 'racao']) {
+    const o = S.info.outlets[id], tb = bb(`${id}-tubo`), boca = bb(`${id}-boca`);
+    // entre a parede alta da casinha e a parede lateral do nicho
+    assert.ok(tb.min.x > casa.max.x && tb.max.x < lado.min.x && boca.max.x < lado.min.x, `${id} entre as paredes`);
+    // as paredes vão além da boca, para a frente
+    assert.ok(lado.max.z >= boca.max.z && casa.max.z >= boca.max.z, `paredes cobrem a boca de ${id}`);
+    assert.ok(fundo.max.z <= tb.min.z, `fundo atrás do tubo de ${id}`);
+  }
+  assert.ok(near(lado.min.y, FLOOR) && near(fundo.min.y, FLOOR));
+  assert.ok(near(lado.max.y, roofLine(D.niche.x1 - D.niche.t), 0.003), 'parede lateral até a telha');
+  assert.ok(lado.max.x <= D.pallet.w / 2 + 1e-6, 'parede sobre o palete');
+});
+
 test('frente das bocas livre: nenhuma peça de fora no caminho do animal', () => {
   const own = /^(agua|racao)-|^palete|^bloco/;
   for (const id of ['agua', 'racao']) {

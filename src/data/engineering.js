@@ -11,8 +11,9 @@ export const D = {
   roof: { l: 1.83, w: 1.10, amp: 0.025, massKg: 24.4, zc: -0.12, hi: 0.80 }, // Brasilit ondulada 6 mm 1,83 × 1,10
   pipe: { od: 0.100, id: 0.0964, len: 0.60 },     // PVC esgoto DN100 (interno ≈ 96 mm), trecho vertical
   bendR: 0.07,
-  tubeX: { agua: 0.36, racao: 0.52 }, tubeZ: -0.30, // lado a lado, recuados para o fundo
-  beamX: 0.44,                                    // viga da ponta alta da telha, entre os dois tubos
+  niche: { x1: 0.60, t: 0.02 },                    // paredes do nicho: lateral na borda do palete e fundo
+  tubeX: { agua: 0.345, racao: 0.495 }, tubeZ: -0.30, // lado a lado, recuados para o fundo, entre paredes
+  beamX: 0.42,                                    // viga da ponta alta da telha, entre os dois tubos
 };
 
 export const FLOOR = D.block.h + D.pallet.h;     // altura do piso: 0,284 m

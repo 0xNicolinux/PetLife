@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildStation } from './model.js';
 import { esc, nf, $ } from '../page/format.js';
 
-const HOME = { p: new THREE.Vector3(2.25, 2.3, 2.75), t: new THREE.Vector3(0.0, 0.6, -0.05) };
+const HOME = { p: new THREE.Vector3(1.05, 1.75, 3.35), t: new THREE.Vector3(0.0, 0.62, -0.05) };
 
 /** Rótulos: [âncora em model.anchors, texto, lado ('l' = à esquerda do ponto), destaque]. */
 const labelsFor = (K) => [
