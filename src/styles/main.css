@@ -198,12 +198,19 @@ th small { display: block; font-weight: 400; color: var(--ink2); font-size: .85r
 .city button:disabled { opacity: .6; cursor: progress; }
 .city-msg { color: var(--ink2); min-height: 1.5em; }
 .small { font-size: .9rem; color: var(--ink2); }
-.ideas3d { display: grid; grid-template-columns: 1fr 1.8fr 1fr; gap: 16px; margin: 32px 0 12px; }
-.idea { border: 2px solid var(--ink); background: #fff; display: flex; flex-direction: column; }
-.idea-cv { position: relative; height: clamp(260px, 30vw, 380px); overflow: hidden; background: linear-gradient(#eef0f2, #d9dde1); }
+.ideas3d { margin: 32px 0 12px; }
+.idea-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: -2px; position: relative; z-index: 1; }
+.idea-tabs button { min-height: 48px; padding: 0 20px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 700 1rem var(--text); cursor: pointer; }
+.idea-tabs button:hover { background: var(--placa); }
+.idea-tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.idea-panel { border: 2px solid var(--ink); background: #fff; }
+.idea-cv { position: relative; height: clamp(340px, 46vw, 580px); overflow: hidden; background: linear-gradient(#eef0f2, #d9dde1); }
 .idea-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.idea figcaption { padding: 12px 14px; border-top: 2px solid var(--ink); display: grid; gap: 2px; }
-.idea figcaption span { color: var(--ink2); font-size: .95rem; }
+.idea-cv[data-nogl]::after { content: "O 3D não abriu neste navegador. A legenda abaixo descreve o modelo."; position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink2); }
+.idea-cap { padding: 14px 16px; border-top: 2px solid var(--ink); display: grid; gap: 4px; }
+.idea-cap > * { max-width: 80ch; }
+.idea-cap span { color: var(--ink2); }
+.idea-hint { font-size: .9rem; }
 .idea-lab { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; }
 .idea-note { margin-bottom: 28px; }
 
@@ -260,8 +267,9 @@ th small { display: block; font-weight: 400; color: var(--ink2); font-size: .85r
   .proof li, .routine li, .st { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .region { grid-template-columns: 1fr 1fr; }
   .city { grid-template-columns: 1fr; }
-  .ideas3d { grid-template-columns: 1fr; }
-  .idea-cv { height: 300px; }
+  .idea-cv { height: 420px; }
+  .idea-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .idea-tabs button { padding: 4px 6px; font-size: .9rem; line-height: 1.2; }
   .region button { grid-column: 1 / -1; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.stack, table.stack tbody, table.stack tr, table.stack th, table.stack td { display: block; width: 100%; }

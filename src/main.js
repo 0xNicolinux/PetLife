@@ -5,6 +5,7 @@ import './styles/main.css';
 import { renderPage } from './page/render.js';
 import { initNav, initMobileNav } from './page/nav.js';
 import { initViewer } from './three/viewer.js';
+import { IDEIAS_3D } from './data/content.js';
 
 const { chapters } = renderPage();
 const stage = document.querySelector('#stage');
@@ -44,12 +45,31 @@ addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(watch, 150)
 // Quem navega pelo teclado também move o modelo: o foco dentro de um capítulo o ativa.
 els.forEach((el) => el.addEventListener('focusin', () => activate(el.dataset.chap)));
 
-// Modelos 3D das outras ideias: só carregam quando a seção chega perto da tela.
+// Modelos 3D das outras ideias: um só visualizador, que só carrega quando a seção chega perto da tela, e abas que trocam o modelo.
 {
   const host = document.querySelector('#ideas3d');
-  if (host) new IntersectionObserver((entries, obs) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    obs.disconnect();
-    import('./three/ideas.js').then(({ initIdeaViewer }) => host.querySelectorAll('.idea-cv').forEach((el) => initIdeaViewer(el, el.dataset.k)));
-  }, { rootMargin: '500px 0px' }).observe(host);
+  if (host) {
+    const tabs = [...host.querySelectorAll('[role=tab]')], cv = host.querySelector('#idea-cv'), panel = host.querySelector('#idea-panel');
+    const title = host.querySelector('#idea-title'), text = host.querySelector('#idea-text');
+    let view = null, key = 'simples';
+    const select = (k, focus = false) => {
+      key = k; const cap = IDEIAS_3D[k];
+      tabs.forEach((t) => { const on = t.dataset.k === k; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on) { panel.setAttribute('aria-labelledby', t.id); if (focus) t.focus(); } });
+      title.textContent = cap.t; text.textContent = cap.d; cv.setAttribute('aria-label', cap.alt);
+      if (view) view.show(k);
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t.dataset.k));
+      t.addEventListener('keydown', (e) => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return; e.preventDefault(); select(tabs[(to + tabs.length) % tabs.length].dataset.k, true);
+      });
+    });
+    select('simples');
+    new IntersectionObserver((entries, obs) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      obs.disconnect();
+      import('./three/ideas.js').then(({ initIdeaViewer }) => { view = initIdeaViewer(cv); view.show(key); });
+    }, { rootMargin: '500px 0px' }).observe(host);
+  }
 }

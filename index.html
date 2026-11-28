@@ -156,11 +156,17 @@
   <div class="wrap">
     <header class="wide-h"><h2 id="h-caminhos">Outras ideias que o projeto estudou</h2><p class="lead" id="caminhos-why"></p></header>
     <div class="ideas3d" id="ideas3d">
-      <figure class="idea"><div class="idea-cv" data-k="simples" role="img" aria-label="Modelo 3D da estação simples desta página"></div><figcaption><b>Estação simples</b><span>A que esta página mostra. Arraste para girar.</span></figcaption></figure>
-      <figure class="idea wide"><div class="idea-cv" data-k="modulos" role="img" aria-label="Modelo 3D dos três módulos separados: abrigo, água da chuva e alimentador por gravidade"></div><figcaption><b>Módulos separados</b><span>Abrigo, água da chuva e alimentador de balde, cada um sozinho.</span></figcaption></figure>
-      <figure class="idea"><div class="idea-cv" data-k="eletronica" role="img" aria-label="Modelo 3D do alimentador eletrônico com balde, dosador, sensores, painel solar e bateria"></div><figcaption><b>Com eletrônica</b><span>Alimentador com dosador, sensores e painel solar.</span></figcaption></figure>
+      <div class="idea-tabs" role="tablist" aria-label="Escolha a ideia para ver em 3D">
+        <button type="button" role="tab" id="itab-simples" aria-selected="true" aria-controls="idea-panel" data-k="simples" tabindex="0">Estação simples</button>
+        <button type="button" role="tab" id="itab-modulos" aria-selected="false" aria-controls="idea-panel" data-k="modulos" tabindex="-1">Módulos separados</button>
+        <button type="button" role="tab" id="itab-eletronica" aria-selected="false" aria-controls="idea-panel" data-k="eletronica" tabindex="-1">Com eletrônica</button>
+      </div>
+      <div class="idea-panel" id="idea-panel" role="tabpanel" aria-labelledby="itab-simples">
+        <div class="idea-cv" id="idea-cv" role="img" aria-label="Modelo 3D da estação simples desta página"></div>
+        <div class="idea-cap"><b id="idea-title">Estação simples</b><span id="idea-text"></span><span class="idea-hint">Arraste para girar.</span></div>
+      </div>
     </div>
-    <p class="note idea-note">Os dois últimos modelos são esquemas. Só as medidas que os documentos do projeto trazem estão certas: piso do abrigo a 33 cm, telha de 1,22 × 1,10 m sobre calços de 10 cm, cano de descarte de 100 mm × 40 cm, cavalete de 28 cm, bombona de 50 L e balde de 20 L. As demais proporções, incluindo a altura das paredes, as caixas, os sensores e o painel solar, são aproximadas.</p>
+    <p class="note idea-note">Os modelos de módulos separados e de eletrônica são esquemas. Só as medidas que os documentos do projeto trazem estão certas: piso do abrigo a 33 cm, telha de 1,22 × 1,10 m sobre calços de 10 cm, cano de descarte de 100 mm × 40 cm, cavalete de 28 cm, bombona de 50 L e balde de 20 L. As demais proporções, incluindo a altura das paredes, as caixas, os sensores e o painel solar, são aproximadas.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Comparação entre as três ideias"><table class="paths" id="paths"></table></div>
   </div>
 </section>

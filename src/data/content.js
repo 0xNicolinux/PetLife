@@ -173,3 +173,10 @@ export const LOCAL = {
     ['Suspeita de envenenamento', ['Mantenha a calma e ligue para um veterinário ou hospital veterinário. Leve o animal e uma amostra ou a embalagem do que pode ter sido, de luvas. Só provoque vômito se o veterinário mandar', 'veneno', '. Sinais: baba, vômito, falta de apetite, tremores, apatia e convulsão; alguns venenos demoram dias.', 'veneno']],
   ],
 };
+
+/** Legendas das abas dos modelos 3D de "Outras ideias". */
+export const IDEIAS_3D = {
+  simples: { t: 'Estação simples', d: 'A que esta página mostra: abrigo, água e ração num volume só, sem eletricidade e sem bomba.', alt: 'Modelo 3D da estação simples desta página' },
+  modulos: { t: 'Módulos separados', d: 'Três peças independentes: o abrigo, a água da chuva com telha própria, calha, descarte e bombona, e um alimentador de balde por gravidade.', alt: 'Modelo 3D dos três módulos separados: abrigo, água da chuva e alimentador por gravidade' },
+  eletronica: { t: 'Com eletrônica', d: 'Alimentador com balde de 20 L, disco dosador com servo, Arduino Nano, três sensores, bateria de 7 Ah e painel solar de 20 W.', alt: 'Modelo 3D do alimentador eletrônico com balde, dosador, sensores, painel solar e bateria' },
+};
