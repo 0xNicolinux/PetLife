@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetLife: ponto de cuidado</title>
+<meta name="description" content="Projeto aberto de um ponto de abrigo, água e ração para animais de rua, feito com palete, telha e cano de PVC.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#inicio">PetLife</a>
+  <nav class="scroll" aria-label="Seções">
+    <a href="#ponto">O ponto</a><a href="#engenharia">Engenharia</a><a href="#custo">Custo</a><a href="#montar">Montagem</a><a href="#estado">Estado</a><a href="#ajudar">Como ajudar</a>
+  </nav>
+</header>
+
+<main id="inicio">
+<section class="hero">
+  <div class="stage" id="stage" aria-label="Modelo 3D do ponto PetLife: arraste para girar">
+    <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="tools" role="group" aria-label="Controles do modelo">
+      <button id="t-dim" aria-pressed="true">Medidas</button>
+      <button id="t-exp" aria-pressed="false">Separar peças</button>
+      <button id="t-reset">Ver de novo</button>
+    </div>
+    <aside class="part" id="part" hidden></aside>
+    <p class="nogl" id="nogl" hidden>Seu navegador não abriu o modelo 3D. As medidas estão todas na seção de engenharia abaixo.</p>
+  </div>
+  <div class="block">
+    <h1>Um ponto de abrigo, água e ração para animais de rua, que qualquer pessoa monta num fim de semana.</h1>
+    <p class="lede">Palete, uma telha e um cano de PVC de 3 metros. Nenhuma peça elétrica, nenhuma bomba, nada para quebrar. Um cuidador por perto faz o resto em cinco minutos por dia.</p>
+    <dl class="title-block">
+      <div><dt>Estado</dt><dd>Projeto aberto, ainda não montado</dd></div>
+      <div><dt>Custo</dt><dd id="tb-cost">—</dd></div>
+      <div><dt>Revisão</dt><dd>v2, novembro de 2026: tubos lado a lado</dd></div>
+    </dl>
+    <p class="hint">Arraste para girar o modelo. Toque numa peça para saber para que ela serve.</p>
+  </div>
+</section>
+
+<section class="band" id="problema">
+  <div class="wrap two">
+    <h2>Os abrigos não dão conta. O cuidado acontece na rua.</h2>
+    <div>
+      <p class="big"><b>4,8 milhões</b> de cães e gatos vivem em situação de vulnerabilidade no Brasil, segundo o Instituto Pet Brasil. As cerca de 400 ONGs do país acolhem em torno de 201 mil.</p>
+      <p>A diferença é enorme e não vai fechar só com adoção. Enquanto isso, muita gente já alimenta os animais do próprio bairro, com um pote no chão. O PetLife quer dar a essas pessoas um ponto melhor: seco, limpo, que não atrai ratos e que dura.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="funciona">
+  <div class="wrap">
+    <h2>Começamos pelo que já funciona na rua</h2>
+    <p class="intro">Comedouros e bebedouros feitos de cano de PVC já são usados por prefeituras e grupos de protetores em várias cidades. O PetLife junta essa solução comprovada a um abrigo, e acrescenta regras simples de cuidado.</p>
+    <ul class="proof" id="proof"></ul>
+  </div>
+</section>
+
+<section class="band" id="ponto">
+  <div class="wrap">
+    <h2>O ponto tem três partes e uma placa</h2>
+    <div class="parts" id="parts"></div>
+  </div>
+</section>
+
+<section class="band alt" id="engenharia">
+  <div class="wrap">
+    <h2>As contas por trás de cada medida</h2>
+    <p class="intro">Cada número abaixo sai da mesma planilha que gera o modelo 3D. Onde o valor ainda é estimado, está escrito; o primeiro ponto montado vai trocar essas estimativas por medições.</p>
+    <div class="eng">
+      <figure class="fig-water">
+        <svg id="siphon" viewBox="0 0 360 320" role="img" aria-labelledby="siphon-t"><title id="siphon-t">Corte do bebedouro: o tampão fechado mantém vácuo no alto do tubo, e a água para no nível em que o ar consegue entrar</title></svg>
+        <figcaption>Por que o bebedouro não transborda: com o tampão vedado, a pressão do ar segura a coluna de água. Ela só desce quando o animal bebe e o nível na boca baixa o bastante para entrar uma bolha de ar.</figcaption>
+      </figure>
+      <div class="scroll"><table class="calc stack" id="calc"><thead><tr><th>O que</th><th>Valor</th><th>Como chegamos lá</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="custo">
+  <div class="wrap">
+    <h2 id="cost-h">Custo</h2>
+    <p class="intro">Preços pesquisados em lojas online em 28 de novembro de 2026. Com paletes, blocos e sobras doados, o custo cai bastante.</p>
+    <div class="scroll"><table class="bom stack" id="bom"><thead><tr><th>Item</th><th>Qtd.</th><th class="num">Preço</th><th>Onde</th></tr></thead><tbody></tbody><tfoot><tr><td>Total</td><td></td><td class="num" id="bom-total"></td><td></td></tr></tfoot></table></div>
+  </div>
+</section>
+
+<section class="band alt" id="montar">
+  <div class="wrap">
+    <h2>Montagem em oito passos</h2>
+    <p class="intro">Duas pessoas, ferramentas de mão, um sábado. Serrote, furadeira ou parafusadeira, trena, nível e luvas.</p>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</section>
+
+<section class="band" id="cuidar">
+  <div class="wrap two">
+    <h2>Cinco minutos por dia, de uma pessoa só</h2>
+    <div>
+      <ul class="routine" id="routine"></ul>
+      <p class="note">Sem um cuidador, não instale. Um ponto abandonado vira foco de mosquito e de ratos, e prejudica todos os outros pontos da cidade.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="estado">
+  <div class="wrap">
+    <h2>O que está pronto e o que ainda não está</h2>
+    <div class="status" id="status"></div>
+  </div>
+</section>
+
+<section class="cta" id="ajudar">
+  <div class="wrap two">
+    <h2>Monte o primeiro ponto</h2>
+    <div>
+      <p class="big">Nenhum ponto PetLife existe ainda. O primeiro, montado por alguém de verdade, numa rua de verdade, vai ensinar mais do que este projeto inteiro.</p>
+      <ul class="roles" id="roles"></ul>
+      <p>Código do modelo, guias e tarefas abertas: <a href="https://github.com/0xNicolinux/PetLife">github.com/0xNicolinux/PetLife</a>. Se montar um ponto, publique fotos, medidas e o que deu errado.</p>
+      <div class="share"><button id="copy">Copiar o link desta página</button><span id="copied" role="status"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fontes">
+  <div class="wrap">
+    <h2>Fontes</h2>
+    <ol class="sources" id="sources"></ol>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>PetLife é um projeto aberto mantido por <a href="https://github.com/0xNicolinux">0xNicolinux</a>. Desenhos e textos sob CC BY-SA 4.0; código sob MIT. Copie, adapte e melhore, dando o crédito.</p>
+    <p>Este projeto não substitui a orientação de um médico-veterinário. Os valores marcados como estimativa ainda precisam ser medidos em campo.</p>
+  </div>
+</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

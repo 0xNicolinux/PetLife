@@ -1,0 +1,118 @@
+// Visualizador 3D: cena, câmera, rótulos de medida, vista explodida e toque nas peças.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildStation } from './model.js';
+import { esc, nf, $ } from '../page/format.js';
+
+const HOME = { p: new THREE.Vector3(2.0, 2.45, 2.35), t: new THREE.Vector3(0.05, 0.5, -0.05) };
+
+/** Rótulos: [âncora em model.anchors, texto, lado ('l' = à esquerda do ponto), destaque]. */
+const labelsFor = (K) => [
+  ['enchaAgua', 'Encha a água aqui: tampão azul', 'l', true],
+  ['enchaRacao', 'Encha a ração aqui: tampão marrom', '', true],
+  ['agua', 'Boca da água', 'l', false],
+  ['boca', 'Boca da ração, com capa de chuva', '', false],
+  ['porta', 'Porta 30 × 40 cm', 'l', false],
+  ['piso', 'Piso a 28 cm do chão', 'l', false],
+  ['beiral', `Beiral de ${nf(K.eave * 100)} cm, telhado a ${nf(K.roofDeg)}°`, '', false],
+  ['placa', 'Placa do cuidador', 'l', false],
+]
+
+export function initViewer(stage, K) {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { renderer = null; }
+  if (!renderer) { $('#nogl').hidden = false; return null; }
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  stage.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+  const S = buildStation();
+  scene.add(S.root);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a968c, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(2.5, 4.5, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 12 });
+  sun.shadow.bias = -0.0004; scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  const ctl = new OrbitControls(cam, renderer.domElement);
+  Object.assign(ctl, { enableDamping: true, minDistance: 1.6, maxDistance: 7, maxPolarAngle: Math.PI * 0.49, enablePan: false });
+  const home = () => {
+    const asp = stage.clientWidth / stage.clientHeight;
+    cam.position.copy(HOME.p).sub(HOME.t).multiplyScalar(asp < 1.2 ? 1.2 / Math.sqrt(asp) : 1).add(HOME.t);
+    ctl.target.copy(HOME.t); ctl.update();
+  };
+  const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(stage); resize(); home();
+
+  // ---------- rótulos ----------
+  const labEl = $('#labels');
+  labEl.innerHTML = labelsFor(K).map(([k, t, side, hot]) => `<span data-k="${k}" class="${side}${hot ? ' fill' : ''}">${esc(t)}</span>`).join('');
+  const labs = [...labEl.children];
+  const byId = Object.fromEntries(S.parts.map((p) => [p.meta.id, p]));
+  const tmp = new THREE.Vector3();
+  let showDims = true, exploded = false, ex = 0;
+  function placeLabels() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    for (const el of labs) {
+      const [v, pid] = S.anchors[el.dataset.k];
+      tmp.copy(v);
+      const p = pid && byId[pid];
+      if (p) tmp.add(p.mesh.position.clone().sub(p.base));
+      tmp.project(cam);
+      el.style.opacity = showDims && tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05 ? 1 : 0;
+      let x = ((tmp.x + 1) / 2) * w; const ew = el.offsetWidth;
+      x = el.classList.contains('l') ? Math.max(ew + 28, x) : Math.min(w - ew - 18, x);
+      el.style.transform = `translate(${x}px, ${((1 - tmp.y) / 2) * h}px)`;
+    }
+  }
+
+  // ---------- controles ----------
+  const press = (el, on) => el.setAttribute('aria-pressed', String(on));
+  $('#t-dim').addEventListener('click', (e) => { showDims = !showDims; press(e.currentTarget, showDims); });
+  $('#t-exp').addEventListener('click', (e) => { exploded = !exploded; press(e.currentTarget, exploded); });
+  $('#t-reset').addEventListener('click', () => { exploded = false; press($('#t-exp'), false); home(); });
+
+  // ---------- toque numa peça ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), card = $('#part');
+  let down = null, sel = null;
+  const clearSel = () => { if (sel) { sel.material = sel.userData.mat; sel = null; } };
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    const hit = ray.intersectObjects(S.parts.map((p) => p.mesh), false)[0];
+    clearSel();
+    if (!hit) { card.hidden = true; return; }
+    sel = hit.object; sel.userData.mat = sel.material;
+    const hl = (m) => { const c = m.clone(); c.emissive = new THREE.Color(0xffe600); c.emissiveIntensity = 0.35; return c; };
+    sel.material = Array.isArray(sel.material) ? sel.material.map(hl) : hl(sel.material);
+    const m = sel.userData.meta;
+    card.innerHTML = `<p class="g">${esc(m.group)}</p><h3>${esc(m.name)}</h3><p>${esc(m.fn)}</p><button type="button">Fechar</button>`;
+    card.hidden = false;
+  });
+  card.addEventListener('click', (e) => { if (e.target.closest('button')) { card.hidden = true; clearSel(); } });
+
+  // ---------- laço ----------
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t0 = performance.now(), idle = 0;
+  ctl.addEventListener('start', () => { idle = -1; });
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+    ex += ((exploded ? 1 : 0) - ex) * Math.min(1, dt * 6);
+    for (const p of S.parts) p.mesh.position.copy(p.base).addScaledVector(S.explode[p.meta.group], ex);
+    if (!still && idle >= 0) { idle += dt; ctl.autoRotate = idle > 1.2; ctl.autoRotateSpeed = 0.6; } else ctl.autoRotate = false;
+    ctl.update();
+    renderer.render(scene, cam);
+    placeLabels();
+  });
+  return { scene, camera: cam, station: S };
+}
