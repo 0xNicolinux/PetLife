@@ -4,18 +4,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildStation } from './model.js';
 import { esc, nf, $ } from '../page/format.js';
 
-const HOME = { p: new THREE.Vector3(2.0, 2.45, 2.35), t: new THREE.Vector3(0.05, 0.5, -0.05) };
+const HOME = { p: new THREE.Vector3(2.25, 2.3, 2.75), t: new THREE.Vector3(0.0, 0.6, -0.05) };
 
 /** Rótulos: [âncora em model.anchors, texto, lado ('l' = à esquerda do ponto), destaque]. */
 const labelsFor = (K) => [
-  ['enchaAgua', 'Encha a água aqui: tampão azul', 'l', true],
-  ['enchaRacao', 'Encha a ração aqui: tampão marrom', '', true],
+  ['enchaAgua', 'Encha a água aqui: tampão azul', 'l', true, 'Água: tampão azul'],
+  ['enchaRacao', 'Encha a ração aqui: tampão marrom', '', true, 'Ração: tampão marrom'],
   ['agua', 'Boca da água', 'l', false],
-  ['boca', 'Boca da ração, com capa de chuva', '', false],
+  ['boca', 'Boca da ração', '', false],
   ['porta', 'Porta 30 × 40 cm', 'l', false],
   ['piso', 'Piso a 28 cm do chão', 'l', false],
-  ['beiral', `Beiral de ${nf(K.eave * 100)} cm, telhado a ${nf(K.roofDeg)}°`, '', false],
-  ['placa', 'Placa do cuidador', 'l', false],
+  ['beiral', `Uma telha cobre casinha e tubos, ${nf(K.roofDeg)}° de caída`, 'l', false],
+  ['placa', 'Placa do cuidador', '', false],
 ]
 
 export function initViewer(stage, K) {
@@ -53,7 +53,7 @@ export function initViewer(stage, K) {
 
   // ---------- rótulos ----------
   const labEl = $('#labels');
-  labEl.innerHTML = labelsFor(K).map(([k, t, side, hot]) => `<span data-k="${k}" class="${side}${hot ? ' fill' : ''}">${esc(t)}</span>`).join('');
+  labEl.innerHTML = labelsFor(K).map(([k, t, side, hot, short]) => `<span data-k="${k}" class="${side}${hot ? ' fill' : ''}"><b>${esc(t)}</b>${short ? `<i>${esc(short)}</i>` : ''}</span>`).join('');
   const labs = [...labEl.children];
   const byId = Object.fromEntries(S.parts.map((p) => [p.meta.id, p]));
   const tmp = new THREE.Vector3();
@@ -77,7 +77,7 @@ export function initViewer(stage, K) {
   const press = (el, on) => el.setAttribute('aria-pressed', String(on));
   $('#t-dim').addEventListener('click', (e) => { showDims = !showDims; press(e.currentTarget, showDims); });
   $('#t-exp').addEventListener('click', (e) => { exploded = !exploded; press(e.currentTarget, exploded); });
-  $('#t-reset').addEventListener('click', () => { exploded = false; press($('#t-exp'), false); home(); });
+  $('#t-reset').addEventListener('click', () => { exploded = false; press($('#t-exp'), false); clearGlow(); home(); });
 
   // ---------- toque numa peça ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), card = $('#part');
@@ -103,16 +103,50 @@ export function initViewer(stage, K) {
 
   // ---------- laço ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let t0 = performance.now(), idle = 0;
-  ctl.addEventListener('start', () => { idle = -1; });
+  let t0 = performance.now(), idle = 0, fly = null;
+  ctl.addEventListener('start', () => { idle = -1; fly = null; });
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
     ex += ((exploded ? 1 : 0) - ex) * Math.min(1, dt * 6);
     for (const p of S.parts) p.mesh.position.copy(p.base).addScaledVector(S.explode[p.meta.group], ex);
+    if (fly) {
+      fly.k = Math.min(1, fly.k + dt / 0.7); const e = 1 - (1 - fly.k) ** 3;
+      cam.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.t0, fly.t1, e);
+      if (fly.k === 1) fly = null;
+    }
     if (!still && idle >= 0) { idle += dt; ctl.autoRotate = idle > 1.2; ctl.autoRotateSpeed = 0.6; } else ctl.autoRotate = false;
     ctl.update();
     renderer.render(scene, cam);
     placeLabels();
   });
-  return { scene, camera: cam, station: S };
+  // ---------- destacar um conjunto de peças a partir do texto da página ----------
+  const GROUPS = {
+    casa: (id) => /^(frente|fundo|lado-|cortina|forro|calco)/.test(id),
+    racao: (id) => id.startsWith('racao-') || id === 'suporte-racao',
+    agua: (id) => id.startsWith('agua-') || id === 'suporte-agua',
+    telhado: (id) => /^(telha|viga|calco|placa)/.test(id),
+  };
+  let glow = [];
+  const clearGlow = () => { for (const m of glow) m.material = m.userData.matGlow; glow = []; };
+  function focus(key) {
+    const pick = GROUPS[key]; if (!pick) return;
+    clearSel(); clearGlow(); card.hidden = true;
+    const box3 = new THREE.Box3();
+    for (const p of S.parts) if (pick(p.meta.id)) {
+      box3.expandByObject(p.mesh);
+      p.mesh.userData.matGlow = p.mesh.material;
+      const hl = (m) => { const c = m.clone(); c.emissive = new THREE.Color(0xffe600); c.emissiveIntensity = 0.45; return c; };
+      p.mesh.material = Array.isArray(p.mesh.material) ? p.mesh.material.map(hl) : hl(p.mesh.material);
+      glow.push(p.mesh);
+    }
+    const c = box3.getCenter(new THREE.Vector3());
+    const r = box3.getSize(new THREE.Vector3()).length();
+    const dir = cam.position.clone().sub(ctl.target).normalize();
+    const p1 = c.clone().addScaledVector(dir, Math.max(1.1, r * 1.6));
+    idle = -1;
+    if (still) { cam.position.copy(p1); ctl.target.copy(c); ctl.update(); }
+    else fly = { k: 0, p0: cam.position.clone(), p1, t0: ctl.target.clone(), t1: c };
+    clearTimeout(focus.t); focus.t = setTimeout(clearGlow, 5000);
+  }
+  return { scene, camera: cam, station: S, focus };
 }

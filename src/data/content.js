@@ -10,26 +10,25 @@ export const PROOF = [
 ];
 
 export const PARTS = [
-  { n: 'Abrigo', spec: 'Casinha de 85 × 68 cm sobre uma base de 1,50 × 1,00 m (palete PBR + extensão lateral) apoiada em 6 blocos. Piso a 28 cm do chão, porta de 30 × 40 cm num canto, telhado duplo com vão de 10 cm.', why: 'Fica fora da enxurrada e da umidade do chão. O vão entre o forro e a telha deixa o vento levar o calor antes de ele chegar ao animal.' },
-  { n: 'Comedouro', spec: 'Tubo de PVC de 100 mm com 80 cm de altura, joelho de 90°, joelho de 45° e uma boca inclinada coberta por meio tubo.', why: 'A ração desce sozinha conforme o animal come e para quando os grãos formam um monte na boca. A capa segura a chuva.' },
-  { n: 'Bebedouro', spec: 'O mesmo conjunto de PVC, com o tampão de cima vedado por anel de borracha.', why: 'O vácuo no alto do tubo segura a água: ela desce só quando o nível na boca baixa. Água opaca e fechada cria menos limo e menos larva de mosquito do que um pote aberto.' },
-  { n: 'Placa', spec: 'Placa amarela “Pet comunitário” com nome e contato do cuidador.', why: 'Mostra que o ponto tem responsável. Várias leis municipais sobre animais comunitários pedem essa identificação.' },
+  { n: 'Abrigo', focus: 'casa', spec: 'Casinha de 85 × 68 cm sobre um palete PBR apoiado em 4 blocos. Piso a 28 cm do chão, porta de 30 × 40 cm no canto longe da comida, telhado duplo com vão de 10 cm.', why: 'Fica fora da enxurrada e da umidade do chão. O vão entre o forro e a telha deixa o vento levar o calor antes de ele chegar ao animal.' },
+  { n: 'Comedouro', focus: 'racao', spec: 'Tubo de PVC de 100 mm × 60 cm, joelho de 90°, joelho de 45° e boca inclinada para a frente. Tampão marrom: a ração entra por cima.', why: 'A ração desce sozinha conforme o animal come e para quando os grãos formam um monte na boca. Fica embaixo da telha, ao lado da água.' },
+  { n: 'Bebedouro', focus: 'agua', spec: 'O mesmo conjunto de PVC, ao lado do comedouro. Tampão azul com anel de borracha: a água entra por cima.', why: 'O vácuo no alto do tubo segura a água: ela desce só quando o nível na boca baixa. Água opaca e fechada cria menos limo e menos larva de mosquito do que um pote aberto.' },
+  { n: 'Telhado e placa', focus: 'telhado', spec: 'Uma telha de 1,83 m cobre a casinha, os tubos e as bocas, apoiada nos calços da casinha e numa viga sobre o suporte, atrás dos tubos. Na frente, a placa “Pet comunitário” com nome e contato do cuidador.', why: 'A chuva escorre para o lado oposto ao da comida e a frente das bocas fica livre. A placa mostra que o ponto tem responsável, como pedem várias leis municipais.' },
 ];
 
 export const STEPS = [
   ['Escolha o lugar e o cuidador', 'Um ponto com sombra, fora da enxurrada, sem atrapalhar a calçada. Combine antes com os vizinhos e confirme quem vai cuidar todo dia.'],
-  ['Monte a base', 'Nivele 6 blocos de concreto deitados e apoie o palete PBR com uma extensão lateral de 30 cm. A base fica com 1,50 × 1,00 m e o piso a 28 cm do chão.'],
-  ['Levante a casinha', 'Cantos de caibro com 80 cm na frente e 60 cm no fundo. Feche com tábuas de palete sobrepostas como escamas e deixe a porta de 30 × 40 cm num canto, 8 cm acima do piso.'],
+  ['Monte a base', 'Nivele 4 blocos de concreto deitados, dois sob cada borda de 1,00 m do palete, e apoie o palete por cima. O piso fica a 28 cm do chão.'],
+  ['Levante a casinha', 'Cantos de caibro com 60 cm do lado esquerdo e 84 cm do lado direito, onde ficam os tubos. Feche com tábuas de palete sobrepostas como escamas e deixe a porta de 30 × 40 cm no canto esquerdo da frente, 8 cm acima do piso.'],
   ['Isole e feche o forro', 'Isopor por dentro, coberto por tábuas para o animal não morder. No forro, caixas de leite abertas com a face prateada para cima.'],
-  ['Monte o telhado duplo', 'Cinco calços de 10 cm sobre o forro. Apoie a telha e fixe com 4 parafusos na crista da onda, nunca no vale. Confira 25 cm de beiral na frente.'],
-  ['Corte e monte os tubos', 'Do tubo de 3 m saem 2 pedaços de 80 cm, 2 de 6 cm e 2 de 12 cm. Cada conjunto: joelho de 90°, pedaço de 6 cm, joelho de 45° e boca de 12 cm. Não cole o tampão de cima.'],
-  ['Monte o suporte dos tubos', 'Parafuse duas tábuas verticais na extensão do palete, una-as com travessas superior e inferior e ancore o conjunto à lateral da casinha. Deixe água e ração lado a lado, com as bocas voltadas para a frente; prenda cada tubo com duas fitas perfuradas e coloque a capa sobre a ração.'],
-  ['Abasteça e identifique', 'Água: tampe a boca, encha o tubo, feche o tampão com anel e destampe a boca. Ração: pelo tampão de cima. Por fim, a placa com nome e contato do cuidador.'],
+  ['Corte e monte os tubos', 'Do tubo de 3 m saem 2 pedaços de 60 cm, 2 de 6 cm e 2 de 12 cm. Cada conjunto: joelho de 90°, pedaço de 6 cm, joelho de 45° e boca de 12 cm. Não cole o tampão de cima.'],
+  ['Suporte, tubos e telhado', 'Ao lado da casinha, parafuse duas tábuas verticais no piso, a 38 cm do fundo, una-as com travessas e ancore na parede. Prenda os tubos na frente delas com fitas perfuradas, água e ração lado a lado, bocas para a frente. Ponha a viga sobre a travessa de cima, cinco calços de 10 cm sobre o forro e parafuse a telha de 1,83 m nos calços e na viga, na crista da onda.'],
+  ['Abasteça e identifique', 'Água: tampe a boca, encha pelo tampão azul, feche bem e destampe a boca. Ração: pelo tampão marrom. Por fim, a placa com nome e contato do cuidador.'],
 ];
 
 export const ROUTINE = [
   ['Todo dia', 'Complete a água com água de torneira, passe a escova na boca do bebedouro e confira a ração. Recolha a ração molhada ou espalhada.'],
-  ['Toda semana', 'Esvazie e lave o tubo de água com escova de cabo longo. Confira se a capa e as fitas estão firmes.'],
+  ['Toda semana', 'Esvazie e lave o tubo de água com escova de cabo longo. Confira se as fitas e a capa estão firmes.'],
   ['Todo mês', 'Lave o tapete do abrigo, procure pregos soltos, farpas e tábuas podres, e confira os parafusos da telha.'],
   ['Sempre', 'Calçada livre para pedestres, nada de comida dentro do abrigo e o contato da placa atualizado.'],
 ];
@@ -57,14 +56,14 @@ export const SOURCES = [
   ['Projeto de Lei 177/2018, Câmara de Porto Alegre', 'https://www.camarapoa.rs.gov.br/draco/processos/135016/PLL_177-18_CLAUDIO_JANTA_autoriza_comedouros.docx'],
   ['Lei nº 10.940/2024, São José dos Campos', 'https://servicos.sjc.sp.gov.br/Legislacao/Arquivos/Leis/2024/LE_2024_00010940.pdf'],
   ['Quase 5 milhões de pets estão em situação de vulnerabilidade no Brasil (CNN Brasil, dados do Instituto Pet Brasil)', 'https://www.cnnbrasil.com.br/nacional/quase-5-milhoes-de-pets-estao-em-situacao-de-vulnerabilidade-no-brasil/'],
-  ['Brasil tem recorde de denúncias de violência contra animais (Band, dados do IPB sobre ONGs)', 'https://www.band.com.br/pets/brasil-tem-recorde-de-denuncias-de-violencia-contra-animais'],
   ['Catálogo geral Brasilit: peso da telha, balanço e inclinação', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/downloads/1/Catalogo_Geral.pdf'],
   ['Filipeta da telha Ondulada Brasilit: beiral sem calha de 25 a 40 cm', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/produto/arquivos/Filipeta_Ondulada.pdf'],
-  ['Telha ondulada 1,22 × 1,10 m 6 mm (Telhanorte)', 'https://www.telhanorte.com.br/telha-ondulada-1-22x1-1m-6mm-brasilit-48348/p'],
   ['Tubo de esgoto 100 mm × 3 m Tigre (Telhanorte)', 'https://www.telhanorte.com.br/tubo-de-esgoto-primario-3m-100mm-tigre-170275/p'],
   ['Joelho 90° de esgoto 100 mm Tigre (Telhanorte)', 'https://www.telhanorte.com.br/joelho-90-de-esgoto-100mm-tigre-22594/p'],
   ['Joelho 45° de esgoto 100 mm Tigre (Telhanorte)', 'https://www.telhanorte.com.br/joelho-45-para-esgoto-100mm-tigre-24961/p'],
   ['Kit comedouro e bebedouro de PVC, lista de peças (projeto escolar, Guarulhos)', 'https://sdc.guarulhos.sp.gov.br/index.php/SDC/article/download/832/780/2416'],
   ['Altura do pote: até o início do peito do cão (Buscapé)', 'https://www.buscape.com.br/pet-shop/conteudo/melhor-bebedouro-para-cachorro'],
   ['Paletes PBR usados (MF Rural)', 'https://www.mfrural.com.br/busca/palete-madeira-pbr'],
+  ['Manual de utilização do Palete PBR-1 (ABRAS): 1.200 kg com apoio nas bordas de 1,00 m', 'https://static.abras.com.br/pdf/manual-de-utilizacao-pbr-1.pdf'],
+  ['Telha ondulada 1,83 × 1,10 m 6 mm (Telhanorte)', 'https://www.telhanorte.com.br/telha-ondulada-de-fibrocimento-183x110cm-6mm-cinza-brasilit-48364/p'],
 ];

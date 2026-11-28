@@ -152,3 +152,16 @@ tfoot td{font-weight:700;border-bottom:0;border-top:1.5px solid var(--ink);font-
   .stack td:empty{display:none}
   .calc td:first-child{width:auto}.calc .val{white-space:normal}
 }
+
+/* navegação: seção atual */
+.top nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+/* ligação do texto com o modelo */
+.see{margin-top:6px;min-height:40px;font-size:14px}
+.see:hover{background:var(--ink);color:var(--bg)}
+
+/* rótulos do 3D no celular: só o que o cuidador precisa achar */
+.labels b{font-weight:inherit}.labels i{display:none;font-style:normal}
+@media (max-width:700px){
+  .labels span:not(.fill):not([data-k=agua]):not([data-k=boca]){display:none}
+  .labels span.fill b{display:none}.labels span.fill i{display:inline}
+}
