@@ -342,6 +342,17 @@ export function buildStation() {
     return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 32, false), M.pvc);
   };
   const ring = (c, dir, r = roJ + 0.0045) => { const m = cylBetween(c.clone().addScaledVector(dir, -0.014), c.clone().addScaledVector(dir, 0.014), r); return m; };
+  /** Boca: tubo aberto cujo fim é cortado por um plano vertical. Com o eixo a 45°, o corte encurta a borda de baixo em um raio e alonga a de cima. */
+  const cutMouth = (e, dir, len, r) => {
+    const p = V(0, -Math.SQRT1_2, Math.SQRT1_2), X = V(1, 0, 0), N = 48, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const th = (i / N) * Math.PI * 2, u = p.clone().multiplyScalar(Math.cos(th)).addScaledVector(X, Math.sin(th)).multiplyScalar(r);
+      for (const t of [-0.01, len - r * Math.cos(th)]) pos.push(...e.clone().addScaledVector(dir, t).add(u).toArray());
+    }
+    for (let i = 0; i < N; i++) { const a = 2 * i, b = 2 * i + 1, c = 2 * i + 2, d = 2 * i + 3; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return new THREE.Mesh(g, M.pvc);
+  };
   const outlets = {};
   function unit(id, x, z0, label, fill) {
     const vy0 = yh + R - 0.01, len = D.pipe.len, z1 = z0 + R, z2 = z1 + 0.06, dir = V(0, Math.SQRT1_2, Math.SQRT1_2);
@@ -352,8 +363,8 @@ export function buildStation() {
     add(cylBetween(V(x, vy0 + len - 0.025, z0), V(x, vy0 + len + 0.02, z0), roJ, capM, false), { id: `${id}-cap`, group: G.tubos, chap: 'tubos', name: id === 'agua' ? 'Tampão azul com anel de borracha: fica fechado' : 'Tampão marrom: encha a ração aqui', fn: id === 'agua' ? 'Precisa vedar: é o vácuo dentro do tubo que segura a água. Não se abre: a água entra pela ponta de baixo, com o tubo de cabeça para baixo.' : 'Abre para encher de ração. Abasteça pela tampa de trás.', on: `${id}-tubo` });
     mk(cylBetween(V(x, yh, z1 - 0.01), V(x, yh, z2 + 0.01), ro), { id: `${id}-curto`, name: 'Pedaço de tubo de 6 cm', fn: 'Liga os dois joelhos.', on: `${id}-j90` });
     mk(arc(x, z2, yh + R, -0.5 * Math.PI, -0.25 * Math.PI), { id: `${id}-j45`, name: 'Joelho 45° de 100 mm', fn: 'Levanta a boca acima do nível da água e da ração.', on: `${id}-curto` });
-    const e = arcPt(x, z2, yh + R, -0.25 * Math.PI), m = e.clone().addScaledVector(dir, 0.12);
-    mk(cylBetween(e.clone().addScaledVector(dir, -0.01), m, ro), { id: `${id}-boca`, name: 'Boca: tubo de 12 cm a 45°', fn: 'A borda de baixo da boca fica acima do nível de equilíbrio, então nada transborda.', on: `${id}-j45` });
+    const e = arcPt(x, z2, yh + R, -0.25 * Math.PI), ML = D.mouth.len, m = e.clone().addScaledVector(dir, ML);
+    mk(cutMouth(e, dir, ML, ro), { id: `${id}-boca`, name: `Boca: tubo de ${cm(ML)} cm a 45°, cortado na diagonal`, fn: 'O corte na vertical encurta a borda de baixo, para o focinho e a língua chegarem, e deixa a de cima como viseira contra a chuva. A borda de baixo continua acima do nível de equilíbrio, então nada transborda.', on: `${id}-j45` });
     // anéis nas emendas: mostram onde os tubos se encaixam
     const rings = new THREE.Group();
     for (const [c, d] of [[V(x, vy0 + 0.02, z0), V(0, 1, 0)], [V(x, yh, z1), V(0, 0, 1)], [V(x, yh, z2), V(0, 0, 1)], [e, dir]]) rings.add(ring(c, d));
@@ -364,7 +375,7 @@ export function buildStation() {
     path.push(V(x, yh, z2));
     for (let i = 1; i <= 8; i++) path.push(arcPt(x, z2, yh + R, -0.5 * Math.PI + (0.25 * Math.PI * i) / 8));
     if (id === 'agua') add(cylBetween(V(x, vy0 - 0.012, z0), V(x, vy0 + 0.016, z0), roJ + 0.0075, M.capWater, false), { id: 'agua-junta', group: G.tubos, chap: 'tubos', name: 'Junta do bocal, com anel de borracha', fn: 'Puxe o tubo para cima para soltá-lo do bocal, ou o bocal para baixo, com o tubo de cabeça para baixo.', on: 'agua-j90' });
-    outlets[id] = { mouth: m, dir, rimLow: m.y - Math.SQRT1_2 * ro, elbowEnd: e, x, z0, path };
+    outlets[id] = { mouth: m, dir, rimLow: e.y + Math.SQRT1_2 * (ML - ro) - Math.SQRT1_2 * ro, elbowEnd: e, x, z0, path };
     return outlets[id];
   }
   const mw = unit('agua', TUBE_X.agua, TUBE_Z, 'água', `Até ${(Math.PI * ri * ri * D.pipe.len * 1000).toFixed(1).replace('.', ',')} L. Tire o tubo com o bocal, vire de cabeça para baixo, tire o bocal, encha pela ponta aberta, encaixe o bocal e vire: a água desce até o nível e para.`);
@@ -378,17 +389,13 @@ export function buildStation() {
     return m;
   };
   inner(mw, wc.clone().addScaledVector(mw.dir, -0.01), M.water, 'agua-conteudo', 'Água dentro do tubo', 'O tubo vedado em cima segura a água; ela só desce quando o animal bebe.');
-  inner(mf, mf.mouth.clone().addScaledVector(mf.dir, -0.04), M.kibble, 'racao-conteudo', 'Ração dentro do tubo', 'Cerca de 3,6 L de ração por tubo, que descem conforme o animal come.');
+  inner(mf, mf.mouth.clone().addScaledVector(mf.dir, -0.06), M.kibble, 'racao-conteudo', 'Ração dentro do tubo', 'Cerca de 3,6 L de ração por tubo, que descem conforme o animal come.');
   const wsurf = new THREE.Mesh(new THREE.CircleGeometry(ri * 0.97, 32), M.water);
   wsurf.rotation.x = -Math.PI / 2; wsurf.scale.set(1, Math.SQRT2 * 0.97, 1); wsurf.position.copy(wc);
   add(wsurf, { id: 'agua-nivel', group: G.tubos, chap: 'tubos', name: 'Nível da água na boca', fn: 'Para sozinho onde o ar consegue entrar no tubo.', on: 'líquido' });
   const kib = new THREE.Mesh(new THREE.CircleGeometry(ri * 0.97, 32), M.kibble);
-  kib.position.copy(mf.mouth.clone().addScaledVector(mf.dir, -0.05)); kib.quaternion.setFromUnitVectors(V(0, 0, 1), mf.dir);
+  kib.position.copy(mf.mouth.clone().addScaledVector(mf.dir, -0.07)); kib.quaternion.setFromUnitVectors(V(0, 0, 1), mf.dir);
   add(kib, { id: 'racao-monte', group: G.tubos, chap: 'tubos', name: 'Ração na boca', fn: 'O ângulo de repouso dos grãos segura o resto dentro do tubo.', on: 'grãos' });
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(ro + 0.005, ro + 0.005, 0.10, 32, 1, true, Math.PI / 2, Math.PI), M.pvc);
-  hood.rotation.x = Math.PI / 4; hood.position.copy(mf.mouth.clone().addScaledVector(mf.dir, -0.02));
-  add(hood, { id: 'racao-capa', group: G.tubos, chap: 'tubos', name: 'Capa de meio tubo', fn: 'Segura respingos na boca da ração; presa com duas abraçadeiras.', on: 'racao-boca' });
-  fadeable(hood, 'pvc');
 
   // travessas atrás dos tubos, presas na divisória e na parede direita, com fitas perfuradas
   const SZ = TUBE_Z - ro - 0.02;

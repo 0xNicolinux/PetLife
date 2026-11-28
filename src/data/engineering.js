@@ -18,6 +18,7 @@ export const D = {
   ramp: { w: 1.40, x0: -0.70, boards: 8, bw: 0.105, gap: 0.007, t: 0.022, stringer: 0.045, stringers: 4, landing: 5 }, // rampa de 8 tábuas de 1,40 m sobre 4 vigas cortadas na inclinação, mais 5 tábuas planas no chão como patamar
   roof: { l: 1.53, w: 1.10, cutW: 0.65, lap: 0.05, amp: 0.025, massKg: 20.4, x0: -0.85 }, // Brasilit ondulada 6 mm 1,53 × 1,10
   pipe: { od: 0.100, id: 0.0964, len: 0.50 },     // PVC esgoto DN100 (interno ≈ 96 mm), trecho vertical
+  mouth: { len: 0.16 },                           // boca: comprimento no meio do corte; o corte é na vertical, a 45° do eixo, e deixa a borda de baixo mais curta
   bendR: 0.07,
   tubeX: { agua: 0.22, racao: 0.55 }, tubeZ: -0.30, // um em cada lado do compartimento
 };
@@ -41,9 +42,12 @@ export const sideTop = (z) => roofY(z) - D.terca;
 export const DIV_X0 = D.box.div - D.box.t / 2, DIV_X1 = D.box.div + D.box.t / 2;
 export const ROOF_X = [D.roof.x0, D.roof.x0 + D.roof.w + D.roof.cutW - D.roof.lap];
 export const ROOF_Z = [-(D.roof.l * COS) / 2, (D.roof.l * COS) / 2];
-// Centro das bocas: joelho de 90° no piso, 6 cm reto, joelho de 45° e boca de 12 cm a 45°.
-export const MOUTH_Y = FLOOR + PF + 0.056 + D.bendR * (1 - Math.SQRT1_2) + 0.12 * Math.SQRT1_2;
-export const MOUTH_Z = D.tubeZ + D.bendR + 0.06 + D.bendR * Math.SQRT1_2 + 0.12 * Math.SQRT1_2;
+// Centro das bocas: joelho de 90° no piso, 6 cm reto, joelho de 45° e boca a 45°, cortada na diagonal.
+const ELBOW_END_Y = FLOOR + PF + 0.056 + D.bendR * (1 - Math.SQRT1_2);
+export const MOUTH_Y = ELBOW_END_Y + D.mouth.len * Math.SQRT1_2;
+export const MOUTH_Z = D.tubeZ + D.bendR + 0.06 + D.bendR * Math.SQRT1_2 + D.mouth.len * Math.SQRT1_2;
+/** Altura da borda de baixo da boca, depois do corte na diagonal (o corte encurta essa borda em um raio do tubo). */
+export const MOUTH_RIM_Y = ELBOW_END_Y + Math.SQRT1_2 * (D.mouth.len - D.pipe.od);
 
 /** Beirais medidos ao longo da telha, a partir do centro das terças (Brasilit: 25 a 40 cm sem calha). */
 export function eave() { const e = (D.roof.l - (2 * TZ) / COS) / 2; return { front: e, back: e }; }
@@ -109,7 +113,7 @@ export const BOM = [
   { item: 'Telha ondulada de fibrocimento 6 mm, 1,53 × 1,10 m', qty: '2', use: `Uma inteira e outra cortada com ${Math.round(D.roof.cutW * 100)} cm de largura. Brasilit, catálogo.` },
   { item: 'Palete PBR 1,20 × 1,00 m', qty: 'cerca de 8', use: 'Um inteiro é a base. Os outros são desmontados: o modelo usa cerca de 70 m de tábua de 10 cm nas paredes, no piso, na rampa e nas vigas, e um palete dá cerca de 10 tábuas de 1,00 m. Estimativa a conferir: nenhuma estação foi montada.' },
   { item: 'Bloco de concreto 14 × 19 × 39 cm', qty: '6', use: 'Deitados, em três pares: um sob cada borda de 1,00 m do palete e um sob a ponta da extensão.' },
-  { item: 'Tubo de esgoto PVC 100 mm, barra de 3 m', qty: '1', use: 'Dá 2 trechos de 50 cm, 2 de 6 cm e 2 de 12 cm.' },
+  { item: 'Tubo de esgoto PVC 100 mm, barra de 3 m', qty: '1', use: 'Dá 2 trechos de 50 cm, 2 de 6 cm e 2 de 16 cm, estes com o corte na diagonal numa ponta.' },
   { item: 'Joelho de esgoto 100 mm, 90°', qty: '2', use: 'Um por tubo, no piso.' },
   { item: 'Joelho de esgoto 100 mm, 45°', qty: '2', use: 'Um por tubo, forma a boca.' },
   { item: 'Tampão (cap) de esgoto 100 mm', qty: '2', use: 'Um no alto de cada tubo, sem colar. O da água fica sempre fechado, com anel de borracha; o da ração abre para encher.' },
@@ -120,7 +124,7 @@ export const BOM = [
   { item: 'Ferrolho', qty: '1', use: 'Fecha a tampa de trás.' },
   { item: 'Parafusos para madeira e para telha', qty: 'o que for preciso', use: 'Telhas parafusadas nas terças, na crista da onda.' },
   { item: 'Tiras flexíveis para a cortina da porta', qty: 'o que for preciso', use: 'Material reaproveitado que não rache nem prenda o animal.' },
-  { item: 'Placa de identificação', qty: '1', use: 'Com nome e telefone de quem cuida e a ração usada, gatos ou cães.' },
+  { item: 'Placa de identificação', qty: '1', use: 'Com nome e telefone de quem cuida e a ração usada.' },
   { item: 'Palha seca', qty: 'o que for preciso', use: 'Cama do abrigo. Humane World recomenda palha, não cobertor.' },
 ];
 function nfm(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }

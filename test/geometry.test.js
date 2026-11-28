@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildStation } from '../src/three/model.js';
-import { D, FLOOR, PF, RAMP, TZ, H_BACK, roofY, sideTop, DIV_X1, ROOF_X, ROOF_Z, MOUTH_Y, MOUTH_Z, calcs, regionalChecks, DROP_VT } from '../src/data/engineering.js';
+import { D, FLOOR, PF, RAMP, TZ, H_BACK, roofY, sideTop, DIV_X1, ROOF_X, ROOF_Z, MOUTH_Y, MOUTH_Z, MOUTH_RIM_Y, calcs, regionalChecks, DROP_VT } from '../src/data/engineering.js';
 
 const S = buildStation();
 S.root.updateMatrixWorld(true);
@@ -39,7 +39,7 @@ test('divisória separa o abrigo do compartimento da comida', () => {
   const div = bb('divisoria');
   assert.ok(div.min.z <= Z0 + D.box.t + 1e-6 && div.max.z >= Z1 - D.box.t - 1e-6, 'de frente a fundo');
   assert.ok(near(div.max.y, sideTop(Z1 - D.box.t), 0.003), 'até as terças');
-  for (const id of ['agua-tubo', 'racao-tubo', 'agua-boca', 'racao-boca', 'racao-capa']) assert.ok(bb(id).min.x > div.max.x, `${id} do lado da comida`);
+  for (const id of ['agua-tubo', 'racao-tubo', 'agua-boca', 'racao-boca']) assert.ok(bb(id).min.x > div.max.x, `${id} do lado da comida`);
   const door = D.door.x0 + D.door.w;
   assert.ok(door < div.min.x, 'porta do lado do abrigo');
   assert.ok(D.tubeX.agua - D.door.x0 - D.door.w > 0.35, 'porta a mais de 35 cm do tubo mais próximo');
@@ -51,9 +51,9 @@ test('tubos separados, um em cada lado do compartimento, sem encostar em nada', 
   assert.ok(D.tubeX.racao - D.tubeX.agua >= 0.30, 'distância entre os tubos');
   assert.ok(D.box.x1 - D.box.t - DIV_X1 >= 0.65, 'compartimento da comida com pelo menos 65 cm de largura');
   assert.ok(w.min.x - div.max.x >= 0.08 && dir.min.x - f.max.x >= 0.08, 'folga das paredes');
-  for (const a of ['agua-tubo', 'agua-cap', 'agua-boca']) for (const b of ['racao-tubo', 'racao-cap', 'racao-boca', 'racao-capa', 'divisoria', 'lado-dir', 'tampa', 'verga'])
+  for (const a of ['agua-tubo', 'agua-cap', 'agua-boca']) for (const b of ['racao-tubo', 'racao-cap', 'racao-boca', 'divisoria', 'lado-dir', 'tampa', 'verga'])
     assert.ok(!bb(a).intersectsBox(bb(b)), `${a} × ${b}`);
-  for (const a of ['racao-tubo', 'racao-cap', 'racao-boca', 'racao-capa']) for (const b of ['lado-dir', 'tampa', 'verga']) assert.ok(!bb(a).intersectsBox(bb(b)), `${a} × ${b}`);
+  for (const a of ['racao-tubo', 'racao-cap', 'racao-boca']) for (const b of ['lado-dir', 'tampa', 'verga']) assert.ok(!bb(a).intersectsBox(bb(b)), `${a} × ${b}`);
   assert.ok(K.fillGap >= 0.20, `folga até a telha: ${K.fillGap}`);
 });
 
@@ -103,6 +103,16 @@ test('boca do bebedouro mais alta que o nível de equilíbrio', () => {
   const o = S.info.outlets.agua;
   assert.ok(o.rimLow > S.info.waterY + 0.005);
   assert.ok(near(o.mouth.y, MOUTH_Y, 1e-6) && near(o.mouth.z, MOUTH_Z, 1e-6));
+  assert.ok(near(o.rimLow, MOUTH_RIM_Y, 1e-6));
+});
+
+test('boca cortada na diagonal: plano de corte vertical, borda de baixo mais curta que a de cima', () => {
+  for (const id of ['agua', 'racao']) {
+    const b = bb(`${id}-boca`), o = S.info.outlets[id], r = D.pipe.od / 2;
+    assert.ok(near(b.max.z, MOUTH_Z, 0.002), `${id}: o corte fica num plano vertical`);
+    assert.ok(near(b.max.y, o.mouth.y + Math.SQRT2 * r, 0.003), `${id}: a borda de cima sobe um raio e meio acima do centro`);
+    assert.ok(near(o.rimLow, o.mouth.y - Math.SQRT2 * r, 1e-6), `${id}: a de baixo desce o mesmo`);
+  }
 });
 
 test('chuva de frente: ângulo conferido por um raio contra as peças do modelo', () => {
