@@ -4,18 +4,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildStation } from './model.js';
 import { esc, nf, $ } from '../page/format.js';
 
-const HOME = { p: new THREE.Vector3(1.05, 1.75, 3.35), t: new THREE.Vector3(0.0, 0.62, -0.05) };
+const HOME = { p: new THREE.Vector3(0.75, 1.45, 3.45), t: new THREE.Vector3(0.0, 0.68, 0.0) };
 
 /** Rótulos: [âncora em model.anchors, texto, lado ('l' = à esquerda do ponto), destaque]. */
 const labelsFor = (K) => [
-  ['enchaAgua', 'Encha a água aqui: tampão azul', 'l', true, 'Água: tampão azul'],
-  ['enchaRacao', 'Encha a ração aqui: tampão marrom', '', true, 'Ração: tampão marrom'],
   ['agua', 'Boca da água', 'l', false],
   ['boca', 'Boca da ração', '', false],
+  ['tampa', 'Abasteça por trás: tampa com dobradiça', '', true, 'Abasteça por trás'],
+  ['divisoria', 'Divisória: abrigo de um lado, comida do outro', '', false],
   ['porta', 'Porta 30 × 40 cm', 'l', false],
   ['piso', 'Piso a 28 cm do chão', 'l', false],
-  ['beiral', `Uma telha cobre casinha e tubos, ${nf(K.roofDeg)}° de caída`, 'l', false],
-  ['placa', 'Placa do cuidador', '', false],
+  ['beiral', `Telhado cai ${nf(K.roofDeg)}° para o fundo, beiral de ${nf(K.eave.front * 100)} cm`, 'l', false, `Beiral de ${nf(K.eave.front * 100)} cm`],
+  ['placa', 'Placa do cuidador', 'l', false],
 ]
 
 export function initViewer(stage, K) {
@@ -121,10 +121,11 @@ export function initViewer(stage, K) {
   });
   // ---------- destacar um conjunto de peças a partir do texto da página ----------
   const GROUPS = {
-    casa: (id) => /^(frente|fundo|lado-|cortina|forro|calco)/.test(id),
-    racao: (id) => id.startsWith('racao-') || id === 'suporte-racao',
-    agua: (id) => id.startsWith('agua-') || id === 'suporte-agua',
-    telhado: (id) => /^(telha|viga|calco|placa)/.test(id),
+    casa: (id) => /^(frente|fundo|lado-esq|cortina|forro|divisoria)/.test(id),
+    racao: (id) => id.startsWith('racao-'),
+    agua: (id) => id.startsWith('agua-'),
+    nicho: (id) => /^(verga|lado-dir|tampa|travessa|divisoria)/.test(id),
+    telhado: (id) => /^(telha|terca|placa)/.test(id),
   };
   let glow = [];
   const clearGlow = () => { for (const m of glow) m.material = m.userData.matGlow; glow = []; };

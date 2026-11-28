@@ -10,31 +10,32 @@ export const PROOF = [
 ];
 
 export const PARTS = [
-  { n: 'Abrigo', focus: 'casa', spec: 'Casinha de 85 × 68 cm sobre um palete PBR apoiado em 4 blocos. Piso a 28 cm do chão, porta de 30 × 40 cm no canto longe da comida, telhado duplo com vão de 10 cm.', why: 'Fica fora da enxurrada e da umidade do chão. O vão entre o forro e a telha deixa o vento levar o calor antes de ele chegar ao animal.' },
-  { n: 'Comedouro', focus: 'racao', spec: 'Tubo de PVC de 100 mm × 60 cm, joelho de 90°, joelho de 45° e boca inclinada para a frente. Tampão marrom: a ração entra por cima.', why: 'A ração desce sozinha conforme o animal come e para quando os grãos formam um monte na boca. Fica embaixo da telha, num nicho fechado dos lados e atrás.' },
-  { n: 'Bebedouro', focus: 'agua', spec: 'O mesmo conjunto de PVC, ao lado do comedouro, no mesmo nicho. Tampão azul com anel de borracha: a água entra por cima.', why: 'O vácuo no alto do tubo segura a água: ela desce só quando o nível na boca baixa. Água opaca e fechada cria menos limo e menos larva de mosquito do que um pote aberto.' },
-  { n: 'Telhado e placa', focus: 'telhado', spec: 'Uma telha de 1,83 m cobre a casinha, os tubos e as bocas, apoiada nos calços da casinha e numa viga sobre o suporte, atrás dos tubos. Na frente, a placa “Pet comunitário” com nome e contato do cuidador.', why: 'A chuva escorre para o lado oposto ao da comida. Dos lados e atrás dos tubos há paredes até a telha; só a frente das bocas fica aberta, para o animal. A placa mostra que o ponto tem responsável, como pedem várias leis municipais.' },
+  { n: 'Abrigo', focus: 'casa', spec: 'Lado esquerdo do volume: 67 × 96 cm por dentro, forro a 72 cm do piso, porta de 30 × 40 cm a 8 cm do piso, com cortina de tiras. Piso do palete a 28 cm do chão, sobre 4 blocos.', why: 'Espaço só um pouco maior que o animal guarda o calor do corpo. A porta fica longe da comida, do outro lado da divisória.' },
+  { n: 'Divisória', focus: 'nicho', spec: 'Parede inteira de frente a fundo, até as terças, entre o abrigo e o compartimento da comida.', why: 'Animais de rua disputam comida. Com a divisória, quem chega para comer não fica na porta de quem está dormindo, e o cheiro de ração não fica dentro do abrigo.' },
+  { n: 'Comida e água', focus: 'racao', spec: 'Lado direito: compartimento de 47 cm de largura, fechado dos lados, atrás e em cima. Na frente, verga de 60 cm do piso para cima; o animal entra por baixo. Tubo da água encostado na divisória, tubo da ração na parede direita, 27 cm entre eles.', why: 'Chuva de lado não entra: há parede dos dois lados. Chuva de frente só chega à boca acima do ângulo calculado na seção de engenharia, e a boca da ração ainda tem uma capa.' },
+  { n: 'Tubos de PVC', focus: 'agua', spec: 'Cada um: tubo de 100 mm × 55 cm, joelho de 90°, joelho de 45° e boca de 12 cm a 45°. Tampão azul na água, marrom na ração. Abastecimento pela tampa de trás.', why: 'A ração desce conforme o animal come. Na água, o vácuo no alto do tubo segura o nível na boca. Água fechada e opaca cria menos limo e larva de mosquito do que pote aberto.' },
+  { n: 'Telhado e placa', focus: 'telhado', spec: 'Duas telhas de 1,53 m (uma inteira e outra cortada com 40 cm) sobre duas terças, caindo 10° para o fundo. Na frente, a placa “Pet comunitário”.', why: 'A água do telhado cai atrás, longe da porta e da comida. A placa mostra que o ponto tem responsável, como pedem várias leis municipais.' },
 ];
 
 export const STEPS = [
-  ['Escolha o lugar e o cuidador', 'Um ponto com sombra, fora da enxurrada, sem atrapalhar a calçada. Combine antes com os vizinhos e confirme quem vai cuidar todo dia.'],
+  ['Escolha o lugar e o cuidador', 'Sombra, fora da enxurrada, sem atrapalhar a calçada. Vire a frente para o lado de onde o vento com chuva vem menos no seu lugar. Combine com os vizinhos e confirme quem vai cuidar todo dia.'],
   ['Monte a base', 'Nivele 4 blocos de concreto deitados, dois sob cada borda de 1,00 m do palete, e apoie o palete por cima. O piso fica a 28 cm do chão.'],
-  ['Levante a casinha', 'Cantos de caibro com 60 cm do lado esquerdo e 84 cm do lado direito, onde ficam os tubos. Feche com tábuas de palete sobrepostas como escamas e deixe a porta de 30 × 40 cm no canto esquerdo da frente, 8 cm acima do piso.'],
-  ['Isole e feche o forro', 'Isopor por dentro, coberto por tábuas para o animal não morder. No forro, caixas de leite abertas com a face prateada para cima.'],
-  ['Corte e monte os tubos', 'Do tubo de 3 m saem 2 pedaços de 60 cm, 2 de 6 cm e 2 de 12 cm. Cada conjunto: joelho de 90°, pedaço de 6 cm, joelho de 45° e boca de 12 cm. Não cole o tampão de cima.'],
-  ['Nicho, tubos e telhado', 'Ao lado da casinha, feche o nicho dos tubos com tábuas de palete: uma parede lateral na borda direita do palete, do piso até a telha, e outra no fundo, continuando a parede do fundo da casinha. Dentro dele, parafuse duas tábuas verticais no piso, a 10 cm do fundo, una-as com travessas e ancore na parede da casinha. Prenda os tubos na frente delas com fitas perfuradas, água e ração lado a lado, bocas para a frente. Ponha a viga sobre a travessa de cima, cinco calços de 10 cm sobre o forro e parafuse a telha de 1,83 m nos calços e na viga, na crista da onda.'],
-  ['Abasteça e identifique', 'Água: tampe a boca, encha pelo tampão azul, feche bem e destampe a boca. Ração: pelo tampão marrom. Por fim, a placa com nome e contato do cuidador.'],
+  ['Levante as paredes', 'Cantos de caibro: 104 cm na frente e 87 cm no fundo. Feche com tábuas de palete sobrepostas como escamas: frente do abrigo com a porta de 30 × 40 cm a 8 cm do piso, laterais, fundo do abrigo e a divisória a 70 cm da esquerda. Na frente do compartimento, só a verga, de 60 cm do piso para cima.'],
+  ['Forro e isolamento', 'Forro do abrigo a 72 cm do piso. Em lugar frio, isopor por dentro das paredes, coberto por tábuas para o animal não morder, e palha seca no chão em vez de cobertor.'],
+  ['Corte e monte os tubos', 'Do tubo de 3 m saem 2 pedaços de 55 cm, 2 de 6 cm e 2 de 12 cm. Cada conjunto: joelho de 90°, pedaço de 6 cm, joelho de 45° e boca de 12 cm. Não cole o tampão de cima. Prenda os tubos com fita perfurada em duas travessas parafusadas na divisória e na parede direita.'],
+  ['Tampa de trás e telhado', 'O fundo do compartimento é uma tampa com 2 dobradiças embaixo e 1 ferrolho em cima. Parafuse um caibro 5 × 5 em cima da parede da frente e outro em cima da do fundo. Corte a segunda telha com 40 cm de largura, com serra circular e disco de vídea, de máscara e óculos. Parafuse as duas nas terças, na crista da onda, com 5 cm de recobrimento entre elas.'],
+  ['Abasteça e identifique', 'Abra a tampa de trás. Água: tampe a boca, encha pelo tampão azul, feche bem e destampe a boca. Ração: pelo tampão marrom. Feche o ferrolho e ponha a placa com nome e contato do cuidador.'],
 ];
 
 export const ROUTINE = [
   ['Todo dia', 'Complete a água com água de torneira, passe a escova na boca do bebedouro e confira a ração. Recolha a ração molhada ou espalhada.'],
-  ['Toda semana', 'Esvazie e lave o tubo de água com escova de cabo longo. Confira se as fitas e a capa estão firmes.'],
+  ['Toda semana', 'Esvazie e lave o tubo de água com escova de cabo longo. Confira as fitas, a capa, as dobradiças e o ferrolho.'],
   ['Todo mês', 'Lave o tapete do abrigo, procure pregos soltos, farpas e tábuas podres, e confira os parafusos da telha.'],
   ['Sempre', 'Calçada livre para pedestres, nada de comida dentro do abrigo e o contato da placa atualizado.'],
 ];
 
 export const STATUS = [
-  { k: 'pronto', t: 'Projeto do ponto v1', d: 'Medidas, lista de materiais, montagem e contas desta página. Modelo 3D conferido por testes automáticos: nenhuma peça flutua ou atravessa outra.' },
+  { k: 'pronto', t: 'Projeto do ponto', d: 'Medidas, lista de materiais, montagem e contas desta página. Modelo 3D conferido por testes automáticos: nenhuma peça flutua ou atravessa outra, nada fica na frente das bocas e o ângulo de chuva é conferido com um raio no modelo.' },
   { k: 'falta', t: 'Primeiro ponto montado', d: 'Ninguém montou ainda. É a etapa que mais falta e a que mais ensina: medir a ração por tubo, a temperatura dentro do abrigo e quanto tempo o pote fica limpo.' },
   { k: 'falta', t: 'Avaliação de um veterinário', d: 'Tamanho do abrigo para o porte dos animais do lugar e rotina de limpeza.' },
   { k: 'depois', t: 'Versão 2: água da chuva', d: 'Telha que enche uma bombona, com descarte da primeira água, filtro de areia, vela de cerâmica e cloro. Projetada, nunca testada. Só faz sentido onde já existe um cuidador de confiança.' },
@@ -56,7 +57,7 @@ export const SOURCES = [
   ['Projeto de Lei 177/2018, Câmara de Porto Alegre', 'https://www.camarapoa.rs.gov.br/draco/processos/135016/PLL_177-18_CLAUDIO_JANTA_autoriza_comedouros.docx'],
   ['Lei nº 10.940/2024, São José dos Campos', 'https://servicos.sjc.sp.gov.br/Legislacao/Arquivos/Leis/2024/LE_2024_00010940.pdf'],
   ['Quase 5 milhões de pets estão em situação de vulnerabilidade no Brasil (CNN Brasil, dados do Instituto Pet Brasil)', 'https://www.cnnbrasil.com.br/nacional/quase-5-milhoes-de-pets-estao-em-situacao-de-vulnerabilidade-no-brasil/'],
-  ['Catálogo geral Brasilit: peso da telha, balanço e inclinação', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/downloads/1/Catalogo_Geral.pdf'],
+  ['Catálogo geral Brasilit: peso da telha (1,53 × 1,10 m, 6 mm: 20,4 kg)', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/downloads/1/Catalogo_Geral.pdf'],
   ['Filipeta da telha Ondulada Brasilit: beiral sem calha de 25 a 40 cm', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/produto/arquivos/Filipeta_Ondulada.pdf'],
   ['Tubo de esgoto 100 mm × 3 m Tigre (Telhanorte)', 'https://www.telhanorte.com.br/tubo-de-esgoto-primario-3m-100mm-tigre-170275/p'],
   ['Joelho 90° de esgoto 100 mm Tigre (Telhanorte)', 'https://www.telhanorte.com.br/joelho-90-de-esgoto-100mm-tigre-22594/p'],
@@ -65,5 +66,12 @@ export const SOURCES = [
   ['Altura do pote: até o início do peito do cão (Buscapé)', 'https://www.buscape.com.br/pet-shop/conteudo/melhor-bebedouro-para-cachorro'],
   ['Paletes PBR usados (MF Rural)', 'https://www.mfrural.com.br/busca/palete-madeira-pbr'],
   ['Manual de utilização do Palete PBR-1 (ABRAS): 1.200 kg com apoio nas bordas de 1,00 m', 'https://static.abras.com.br/pdf/manual-de-utilizacao-pbr-1.pdf'],
-  ['Telha ondulada 1,83 × 1,10 m 6 mm (Telhanorte)', 'https://www.telhanorte.com.br/telha-ondulada-de-fibrocimento-183x110cm-6mm-cinza-brasilit-48364/p'],
+  ['Telha Brasilit ondulada 6 mm 1,53 × 1,10 m (Magazine Luiza)', 'https://www.magazineluiza.com.br/marcas/brasilit'],
+  ['Instrução de montagem das telhas onduladas Brasilit: corte com disco de vídea e recobrimento lateral', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/downloads/1/Instru%C3%A7%C3%A3oDeMontagem-TelhasOnduladas-Brasilit_4.pdf'],
+  ['Catálogo da telha Ondulada Brasilit: inclinação mínima de 5° para 6 mm e apoio de 40 mm', 'https://www.brasilit.com.br/sites/brasilit.com.br/files/produto/arquivos/Cat%C3%A1logo%20Ondulada.pdf'],
+  ['Gunn e Kinzer (1949): velocidade final de gotas de chuva', 'https://doi.org/10.1175/1520-0469(1949)006%3C0243:TTVOFF%3E2.0.CO;2'],
+  ['Chuva com vento: a gota cai na vertical e é levada de lado pelo vento (Building Science Corp., BSD-148)', 'https://www.buildingscience.com/documents/digests/bsd-148-wufi-simplified-driving-rain-prediction'],
+  ['Tamanho da casinha: cerca de 25% maior que o cão do focinho ao flanco (WebMD)', 'https://www.webmd.com/pets/dogs/how-to-choose-a-dog-house'],
+  ['Porta da casinha com cerca de 3/4 da altura do ombro (Hepper)', 'https://www.hepper.com/dog-house-sizing-guide/'],
+  ['Palha, não feno nem cobertor, em abrigo externo (Humane World for Animals)', 'https://humanepro.org/magazine/articles/fact-sheet-straw-outdoor-paws'],
 ];

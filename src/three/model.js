@@ -1,7 +1,7 @@
 // Modelo 3D do Ponto PetLife, construído só a partir de engineering.js.
 // Cada peça declara em que está apoiada (on), para o teste conferir que nada flutua.
 import * as THREE from 'three';
-import { D, FLOOR, BOX_BACK_Z, BOX_FRONT_Z, BOX_X0, BOX_X1, SLOPE, COS, wallTop, forroTop, roofLine, ROOF_HI, ROOF_LO } from '../data/engineering.js';
+import { D, FLOOR, TAN, TZ, H_BACK, roofY, sideTop, DIV_X0, DIV_X1, ROOF_Z } from '../data/engineering.js';
 
 export function materials() {
   const m = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
@@ -15,17 +15,19 @@ export function materials() {
   };
 }
 
+
 export function buildStation() {
   const M = materials();
   const root = new THREE.Group();
   const parts = [];
   const add = (mesh, meta) => { mesh.castShadow = true; mesh.receiveShadow = !mesh.userData.noRecv; mesh.userData.meta = meta; root.add(mesh); parts.push({ mesh, meta }); return mesh; };
   const box = (w, h, d, mat, x, y, z) => { const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); g.position.set(x, y + h / 2, z); return g; };
-  const G = { base: 'Base', casa: 'Casinha', telhado: 'Telhado', tubos: 'Comedouro e bebedouro', sinal: 'Placa' };
+  const G = { base: 'Base', casa: 'Abrigo', telhado: 'Telhado', tubos: 'Comida e água', sinal: 'Placa' };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const { x0: X0, x1: X1, z0: Z0, z1: Z1, t, hF } = D.box;
 
   // ---------- base: blocos e palete ----------
   const B = D.block;
-  // Quatro blocos sob as duas bordas de 1,00 m: é assim que o PBR é apoiado num porta-palete.
   for (const [sx, side] of [[-1, 'esq'], [1, 'dir']]) for (const [sz, end] of [[-1, 'fundo'], [1, 'frente']])
     add(box(B.w, B.h, B.d, M.concrete, sx * D.blockX, 0, sz * D.blockZ), { id: `bloco-${side}-${end}`, group: G.base, name: 'Bloco de concreto deitado', fn: 'Apoia a borda do palete e afasta a madeira da umidade e da enxurrada.', on: 'chão' });
   const xs = [-0.55, 0, 0.55], zs = [-0.45, 0, 0.45];
@@ -35,61 +37,70 @@ export function buildStation() {
   Array.from({ length: 7 }, (_, i) => -0.55 + i * (1.1 / 6)).forEach((x, i) =>
     add(box(0.10, 0.022, 1.0, M.pine, x, B.h + 0.122, 0), { id: `palete-piso${i}`, group: G.base, name: 'Palete: tábua do piso', fn: 'Piso a 28 cm do chão.', on: 'travessas' }));
 
-  // ---------- casinha: parede baixa à esquerda, alta do lado dos tubos ----------
-  const t = D.box.t, H0 = D.box.hLow, H1 = D.box.hHigh;
-  const dx0 = BOX_X0 + 0.05, dy0 = D.door.sill;
-  const trap = (hole) => { const sh = new THREE.Shape(); sh.moveTo(BOX_X0, 0); sh.lineTo(BOX_X1, 0); sh.lineTo(BOX_X1, H1); sh.lineTo(BOX_X0, H0); sh.closePath(); if (hole) sh.holes.push(hole); return sh; };
+  // ---------- paredes ----------
+  const extrudeXY = (pts, hole, mat, z) => {
+    const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) sh.lineTo(p[0], p[1]); sh.closePath();
+    if (hole) sh.holes.push(hole);
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }), mat); m.position.set(0, FLOOR, z); return m;
+  };
+  const dx0 = D.door.x0, dy0 = D.door.sill;
   const door = new THREE.Path();
   door.moveTo(dx0, dy0); door.lineTo(dx0 + D.door.w, dy0); door.lineTo(dx0 + D.door.w, dy0 + D.door.h); door.lineTo(dx0, dy0 + D.door.h); door.closePath();
-  const fg = new THREE.Mesh(new THREE.ExtrudeGeometry(trap(door), { depth: t, bevelEnabled: false }), M.pine);
-  fg.position.set(0, FLOOR, BOX_FRONT_Z - t);
-  add(fg, { id: 'frente', group: G.casa, name: 'Parede da frente com porta 30 × 40 cm', fn: 'Porta no canto esquerdo, longe da comida, 8 cm acima do piso para a água do chão não entrar.', on: 'piso' });
-  const bk = new THREE.Mesh(new THREE.ExtrudeGeometry(trap(null), { depth: t, bevelEnabled: false }), M.pine);
-  bk.position.set(0, FLOOR, BOX_BACK_Z);
-  add(bk, { id: 'fundo', group: G.casa, name: 'Parede do fundo', fn: 'Tábuas de palete sobrepostas como escamas.', on: 'piso' });
-  const zMid = (BOX_BACK_Z + BOX_FRONT_Z) / 2, inner = D.box.d - 2 * t;
-  add(box(t, H0, inner, M.pine, BOX_X0 + t / 2, FLOOR, zMid), { id: 'lado-esq', group: G.casa, name: 'Parede lateral baixa (60 cm)', fn: 'Do lado para onde a chuva escorre.', on: 'piso' });
-  add(box(t, H1, inner, M.pine, BOX_X1 - t / 2, FLOOR, zMid), { id: 'lado-dir', group: G.casa, name: 'Parede lateral alta (84 cm)', fn: 'Do lado dos tubos; recebe a travessa de ancoragem do suporte.', on: 'piso' });
-  // emendas das tábuas (escamas), só para leitura: finas e coladas na face externa
-  const seam = (x0, x1, y) => fg.add(box(x1 - x0, 0.006, 0.004, M.seam, (x0 + x1) / 2, y, t + 0.002)); // filho da parede: acompanha a vista explodida
-  for (let y = 0.10; y < H0 - 0.01; y += 0.10) {
-    if (y > dy0 && y < dy0 + D.door.h) { seam(BOX_X0, dx0, y); seam(dx0 + D.door.w, BOX_X1, y); }
-    else seam(BOX_X0, BOX_X1, y);
+  const fr = add(extrudeXY([[X0, 0], [DIV_X1, 0], [DIV_X1, hF], [X0, hF]], door, M.pine, Z1 - t),
+    { id: 'frente', group: G.casa, name: 'Frente do abrigo com porta 30 × 40 cm', fn: 'Porta longe da comida, 8 cm acima do piso para a água do chão não entrar.', on: 'piso' });
+  const seam = (x0, x1, y) => fr.add(box(x1 - x0, 0.006, 0.004, M.seam, (x0 + x1) / 2, y, t + 0.002));
+  for (let y = 0.10; y < hF - 0.01; y += 0.10) {
+    if (y > dy0 && y < dy0 + D.door.h) { seam(X0, dx0, y); seam(dx0 + D.door.w, DIV_X1, y); } else seam(X0, DIV_X1, y);
   }
-  // forro inclinado e calços do telhado duplo
-  const theta = Math.atan(SLOPE), xMid = (BOX_X0 + BOX_X1) / 2;
-  const forro = new THREE.Mesh(new THREE.BoxGeometry(D.box.w / COS, 0.02, D.box.d), M.pineDark);
-  forro.rotation.z = theta; forro.position.set(xMid, wallTop(xMid) + 0.01 / COS, zMid);
-  add(forro, { id: 'forro', group: G.telhado, name: 'Forro com caixas de leite', fn: 'Face prateada para cima: devolve parte do calor que passa pela telha.', on: 'paredes' });
-  const cx = [BOX_X0 + 0.06, BOX_X1 - 0.06], cz = [BOX_BACK_Z + 0.06, BOX_FRONT_Z - 0.06];
-  [...cx.flatMap((x) => cz.map((z) => [x, z])), [xMid, zMid]].forEach(([x, z], i) =>
-    add(box(0.05, D.gap - 0.002, 0.05, M.pineEnd, x, forroTop(x), z), { id: `calco${i}`, group: G.telhado, name: 'Calço de 10 cm', fn: 'Cria o vão por onde o vento leva o calor da telha antes de chegar ao forro.', on: 'forro' }));
-  // telha de 1,83 m: cobre a casinha e os dois tubos, caindo para a esquerda
-  const tg = new THREE.PlaneGeometry(D.roof.l, D.roof.w, 2, 70);
-  const pos = tg.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setZ(i, D.roof.amp * (1 + Math.cos((y / 0.177) * Math.PI * 2)) / 2); }
-  tg.computeVertexNormals(); tg.rotateX(-Math.PI / 2);
-  const telha = new THREE.Mesh(tg, M.fibro);
-  const rxc = (ROOF_HI + ROOF_LO) / 2;
-  telha.rotation.z = theta; telha.position.set(rxc, roofLine(rxc), D.roof.zc);
-  telha.userData.noRecv = true;
-  add(telha, { id: 'telha', group: G.telhado, name: 'Telha de fibrocimento 1,83 × 1,10 m', fn: 'Cobre a casinha, os tubos e as bocas. Cai 16° para a esquerda, longe da comida.', on: 'calços e viga' });
+  add(extrudeXY([[DIV_X1, D.lintel], [X1, D.lintel], [X1, hF], [DIV_X1, hF]], null, M.pine, Z1 - t),
+    { id: 'verga', group: G.tubos, name: 'Verga da abertura da comida', fn: `Fecha a frente do compartimento de ${Math.round(D.lintel * 100)} cm para cima: segura a chuva que vem de frente e deixa o animal entrar por baixo.`, on: 'divisória e parede direita' });
+  add(extrudeXY([[X0, 0], [DIV_X1, 0], [DIV_X1, H_BACK], [X0, H_BACK]], null, M.pine, Z0),
+    { id: 'fundo', group: G.casa, name: 'Fundo do abrigo', fn: 'Tábuas de palete sobrepostas como escamas.', on: 'piso' });
+  // laterais e divisória: plano z-y com topo inclinado, logo abaixo das terças
+  const zi0 = Z0 + t, zi1 = Z1 - t;
+  const sidePts = [[zi0, 0], [zi1, 0], [zi1, sideTop(zi1) - FLOOR], [zi0, sideTop(zi0) - FLOOR]];
+  const sideWall = (x, id, name, fn, group) => {
+    const sh = new THREE.Shape(); sh.moveTo(sidePts[0][0], sidePts[0][1]); for (const p of sidePts.slice(1)) sh.lineTo(p[0], p[1]); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false });
+    g.rotateY(-Math.PI / 2); // forma em z-y; a espessura vai para -x
+    const m = new THREE.Mesh(g, M.pine); m.position.set(x + t, FLOOR, 0);
+    return add(m, { id, group, name, fn, on: 'piso' });
+  };
+  sideWall(X0, 'lado-esq', 'Parede esquerda do abrigo', 'Tábuas de palete; isopor por dentro em lugar frio.', G.casa);
+  sideWall(DIV_X0, 'divisoria', 'Divisória', 'Separa o abrigo da comida: quem come não fica na porta de quem dorme, e o cheiro de ração não entra no abrigo.', G.casa);
+  sideWall(X1 - t, 'lado-dir', 'Parede direita do compartimento', 'Fecha a comida e a água contra chuva com vento de lado.', G.tubos);
+  // forro do abrigo
+  add(box(DIV_X0 - X0 - t, 0.02, zi1 - zi0, M.pineDark, (X0 + t + DIV_X0) / 2, FLOOR + D.ceil, (zi0 + zi1) / 2),
+    { id: 'forro', group: G.casa, name: `Forro do abrigo a ${Math.round(D.ceil * 100)} cm`, fn: 'Deixa o abrigo do tamanho de um cão: espaço menor guarda o calor do corpo. O vão acima dele, até a telha, é ventilado pelas ondas da telha sobre as terças.', on: 'paredes' });
   // cortina de tiras na porta
   for (let i = 0; i < 5; i++) {
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.05, D.door.h - 0.03), M.rubber);
-    strip.position.set(dx0 + 0.03 + i * 0.06, FLOOR + dy0 + D.door.h / 2 - 0.01, BOX_FRONT_Z - t - 0.004);
+    strip.position.set(dx0 + 0.03 + i * 0.06, FLOOR + dy0 + D.door.h / 2 - 0.01, Z1 + 0.004);
     add(strip, { id: `cortina${i}`, group: G.casa, name: 'Cortina de câmara de pneu', fn: 'Tiras soltas: o animal passa, o vento e a chuva quase não.', on: 'pendurada' });
   }
 
+  // ---------- telhado: terças e duas telhas caindo para o fundo ----------
+  for (const [z, h, id] of [[TZ, hF, 'terca-frente'], [-TZ, H_BACK, 'terca-fundo']])
+    add(box(X1 - X0, D.terca, D.terca, M.pine, 0, FLOOR + h, z), { id, group: G.telhado, name: 'Terça: caibro 5 × 5 cm', fn: 'Apoio da telha. A Brasilit pede apoio de pelo menos 4 cm de largura e a telha de 1,53 m precisa de 2.', on: id === 'terca-frente' ? 'frente e verga' : 'fundo e tampa' });
+  const theta = Math.atan(TAN);
+  const sheet = (w, xc, id, name) => {
+    const g = new THREE.PlaneGeometry(w, D.roof.l, Math.max(2, Math.round(w / 0.0177)), 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setZ(i, D.roof.amp * (1 + Math.cos(((x - xc) / 0.177) * Math.PI * 2)) / 2); }
+    g.computeVertexNormals(); g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, M.fibro);
+    m.rotation.x = -theta; m.position.set(xc, roofY(0), 0); m.userData.noRecv = true;
+    return add(m, { id, group: G.telhado, name, fn: 'Fibrocimento 6 mm. Cai 10° para o fundo, longe da porta e da comida; beiral de 26 cm na frente e no fundo.', on: 'terças' });
+  };
+  const rx0 = D.roof.x0;
+  sheet(D.roof.w, rx0 + D.roof.w / 2, 'telha', 'Telha 1,53 × 1,10 m');
+  const cx0 = rx0 + D.roof.w - D.roof.lap;
+  sheet(D.roof.cutW, cx0 + D.roof.cutW / 2, 'telha-corte', 'Telha 1,53 m cortada com 40 cm');
+
   // ---------- comedouro e bebedouro de PVC ----------
-  // Os tubos ficam lado a lado, no mesmo plano e com as bocas voltadas para a frente.
-  // Ficam recuados para o fundo, embaixo da telha; o suporte fica atrás deles e a frente das bocas fica livre.
   const ro = D.pipe.od / 2, ri = D.pipe.id / 2, roJ = 0.056, R = D.bendR;
-  const TUBE_X = D.tubeX;
-  const TUBE_Z = D.tubeZ;
-  const FRAME_Z = TUBE_Z - 0.08;
-  const yh = FLOOR + roJ;                     // eixo do trecho horizontal (joelho apoiado no piso)
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const TUBE_X = D.tubeX, TUBE_Z = D.tubeZ;
+  const yh = FLOOR + roJ;
   const cylBetween = (a, b, r, mat = M.pvc, open = true) => {
     const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 32, 1, open), mat);
     m.position.copy(a).add(b).multiplyScalar(0.5);
@@ -100,71 +111,53 @@ export function buildStation() {
     const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + ((a1 - a0) * i) / 16; pts.push(V(x, cy + R * Math.sin(a), cz + R * Math.cos(a))); }
     return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 32, false), M.pvc);
   };
-  const STUB45 = 0.12;
   const outlets = {};
   function unit(id, x, z0, label, fill) {
-    // joelho 90°: eixo vertical desce e vira para a frente (+z)
     add(arc(x, z0 + R, yh + R, Math.PI, 1.5 * Math.PI), { id: `${id}-j90`, group: G.tubos, name: 'Joelho 90° de 100 mm', fn: 'Leva o conteúdo do tubo para a frente.', on: 'piso' });
     const vy0 = yh + R - 0.01, len = D.pipe.len;
-    add(cylBetween(V(x, vy0, z0), V(x, vy0 + len, z0), ro), { id: `${id}-tubo`, group: G.tubos, name: `Tubo de 100 mm × 60 cm (${label})`, fn: fill, on: `${id}-j90` });
-    add(cylBetween(V(x, vy0 + len - 0.025, z0), V(x, vy0 + len + 0.02, z0), roJ, id === 'agua' ? M.capWater : M.capFood, false), { id: `${id}-cap`, group: G.tubos, name: id === 'agua' ? 'Tampão azul com anel de borracha: encha a água aqui' : 'Tampão marrom: encha a ração aqui', fn: id === 'agua' ? 'Precisa vedar: é o vácuo dentro do tubo que segura a água.' : 'Abre para encher de ração.', on: `${id}-tubo` });
+    add(cylBetween(V(x, vy0, z0), V(x, vy0 + len, z0), ro), { id: `${id}-tubo`, group: G.tubos, name: `Tubo de 100 mm × ${Math.round(len * 100)} cm (${label})`, fn: fill, on: `${id}-j90` });
+    add(cylBetween(V(x, vy0 + len - 0.025, z0), V(x, vy0 + len + 0.02, z0), roJ, id === 'agua' ? M.capWater : M.capFood, false), { id: `${id}-cap`, group: G.tubos, name: id === 'agua' ? 'Tampão azul com anel de borracha: encha a água aqui' : 'Tampão marrom: encha a ração aqui', fn: id === 'agua' ? 'Precisa vedar: é o vácuo dentro do tubo que segura a água. Abasteça pela tampa de trás.' : 'Abre para encher de ração. Abasteça pela tampa de trás.', on: `${id}-tubo` });
     const z1 = z0 + R, hl = 0.06, z2 = z1 + hl;
     add(cylBetween(V(x, yh, z1 - 0.01), V(x, yh, z2 + 0.01), ro), { id: `${id}-curto`, group: G.tubos, name: 'Pedaço de tubo de 6 cm', fn: 'Liga os dois joelhos.', on: `${id}-j90` });
     add(arc(x, z2, yh + R, -0.5 * Math.PI, -0.25 * Math.PI), { id: `${id}-j45`, group: G.tubos, name: 'Joelho 45° de 100 mm', fn: 'Levanta a boca acima do nível da água e da ração.', on: `${id}-curto` });
     const a = -0.25 * Math.PI;
     const e = V(x, yh + R + R * Math.sin(a), z2 + R * Math.cos(a));
     const dir = V(0, Math.SQRT1_2, Math.SQRT1_2);
-    const m = e.clone().addScaledVector(dir, STUB45);
+    const m = e.clone().addScaledVector(dir, 0.12);
     add(cylBetween(e.clone().addScaledVector(dir, -0.01), m, ro), { id: `${id}-boca`, group: G.tubos, name: 'Boca: tubo de 12 cm a 45°', fn: 'A borda de baixo da boca fica acima do nível de equilíbrio, então nada transborda.', on: `${id}-j45` });
     outlets[id] = { mouth: m, dir, rimLow: m.y - Math.SQRT1_2 * ro, elbowEnd: e, x, z0 };
     return outlets[id];
   }
-  const mw = unit('agua', TUBE_X.agua, TUBE_Z, 'água', 'Até 4,4 L. Tampe a boca, encha pelo tampão azul, feche bem e destampe a boca: a água desce até o nível e para.');
-  const mf = unit('racao', TUBE_X.racao, TUBE_Z, 'ração', 'Cerca de 1,75 kg de ração, posta pelo tampão marrom, que desce sozinha conforme o animal come.');
-  // nível da água: o ar só entra quando a água desce abaixo do topo interno da passagem horizontal
+  const mw = unit('agua', TUBE_X.agua, TUBE_Z, 'água', `Até ${(Math.PI * ri * ri * D.pipe.len * 1000).toFixed(1).replace('.', ',')} L. Tampe a boca, encha pelo tampão azul, feche bem e destampe a boca: a água desce até o nível e para.`);
+  const mf = unit('racao', TUBE_X.racao, TUBE_Z, 'ração', 'Ração posta pelo tampão marrom; desce sozinha conforme o animal come.');
   const waterY = yh + ri;
   const tW = (waterY - mw.elbowEnd.y) / Math.SQRT1_2;
   const wc = mw.elbowEnd.clone().addScaledVector(mw.dir, Math.max(0, tW));
   const wsurf = new THREE.Mesh(new THREE.CircleGeometry(ri * 0.97, 32), M.water);
   wsurf.rotation.x = -Math.PI / 2; wsurf.scale.set(1, Math.SQRT2 * 0.97, 1); wsurf.position.copy(wc);
   add(wsurf, { id: 'agua-nivel', group: G.tubos, name: 'Nível da água na boca', fn: 'Para sozinho onde o ar consegue entrar no tubo.', on: 'líquido' });
-  const kc = mf.mouth.clone().addScaledVector(mf.dir, -0.05);
   const kib = new THREE.Mesh(new THREE.CircleGeometry(ri * 0.97, 32), M.kibble);
-  kib.position.copy(kc); kib.quaternion.setFromUnitVectors(V(0, 0, 1), mf.dir);
+  kib.position.copy(mf.mouth.clone().addScaledVector(mf.dir, -0.05)); kib.quaternion.setFromUnitVectors(V(0, 0, 1), mf.dir);
   add(kib, { id: 'racao-monte', group: G.tubos, name: 'Ração na boca', fn: 'O ângulo de repouso dos grãos segura o resto dentro do tubo.', on: 'grãos' });
-  const hoodLen = 0.10, hc = mf.mouth.clone().addScaledVector(mf.dir, -0.02);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(ro + 0.005, ro + 0.005, hoodLen, 32, 1, true, Math.PI / 2, Math.PI), M.pvc);
-  hood.rotation.x = Math.PI / 4; hood.position.copy(hc);
-  add(hood, { id: 'racao-capa', group: G.tubos, name: 'Capa de meio tubo', fn: 'Segura respingos de chuva com vento; presa à boca com duas abraçadeiras.', on: 'racao-boca' });
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(ro + 0.005, ro + 0.005, 0.10, 32, 1, true, Math.PI / 2, Math.PI), M.pvc);
+  hood.rotation.x = Math.PI / 4; hood.position.copy(mf.mouth.clone().addScaledVector(mf.dir, -0.02));
+  add(hood, { id: 'racao-capa', group: G.tubos, name: 'Capa de meio tubo', fn: 'Segura respingos na boca da ração; presa com duas abraçadeiras.', on: 'racao-boca' });
 
-  // Suporte atrás dos tubos: duas tábuas, travessas, viga da telha e ancoragem à casinha.
-  const beamTop = roofLine(D.beamX), boardTop = beamTop - 0.10;
-  const frameX0 = TUBE_X.agua - 0.06, frameX1 = TUBE_X.racao + 0.06;
-  for (const [id, x] of Object.entries(TUBE_X)) {
-    add(box(0.12, boardTop - FLOOR, 0.04, M.pineDark, x, FLOOR, FRAME_Z), { id: `suporte-${id}`, group: G.tubos, name: 'Tábua vertical de fixação', fn: 'Apoia o tubo por trás e recebe as duas fitas perfuradas.', on: 'piso do palete' });
-    for (const y of [0.55, 0.90]) {
+  // travessas atrás dos tubos, presas na divisória e na parede direita, com fitas perfuradas
+  const SZ = TUBE_Z - ro - 0.02;
+  for (const y of [0.22, 0.48]) {
+    add(box(X1 - t - DIV_X1, 0.05, 0.03, M.pine, (DIV_X1 + X1 - t) / 2, FLOOR + y, SZ), { id: `travessa${y}`, group: G.tubos, name: 'Travessa dos tubos', fn: 'Sarrafo parafusado na divisória e na parede direita; os tubos ficam presos nele.', on: 'divisória e parede direita' });
+    for (const [id, x] of Object.entries(TUBE_X)) {
       const strap = new THREE.Mesh(new THREE.TorusGeometry(ro + 0.003, 0.004, 6, 28), M.steel);
-      strap.rotation.x = Math.PI / 2; strap.position.set(x, y, TUBE_Z);
-      add(strap, { id: `fita-${id}${y}`, group: G.tubos, name: 'Fita perfurada', fn: 'Abraça o tubo e é parafusada na tábua de trás.', on: `${id}-tubo` });
+      strap.rotation.x = Math.PI / 2; strap.position.set(x, FLOOR + y + 0.025, TUBE_Z);
+      add(strap, { id: `fita-${id}${y}`, group: G.tubos, name: 'Fita perfurada', fn: 'Abraça o tubo e é parafusada na travessa.', on: `${id}-tubo` });
     }
   }
-  add(box(frameX1 - frameX0, 0.05, 0.04, M.pine, (frameX0 + frameX1) / 2, FLOOR, FRAME_Z), { id: 'sarrafo-base', group: G.tubos, name: 'Travessa inferior', fn: 'Une as tábuas e firma o conjunto na base.', on: 'piso do palete' });
-  add(box(frameX1 - frameX0, 0.05, 0.04, M.pine, (frameX0 + frameX1) / 2, boardTop, FRAME_Z), { id: 'sarrafo-topo', group: G.tubos, name: 'Travessa superior', fn: 'Une as tábuas no alto e recebe a viga da telha.', on: 'tábuas de fixação' });
-  const bz0 = D.roof.zc - D.roof.w / 2 + 0.05, bz1 = D.roof.zc + D.roof.w / 2 - 0.05;
-  add(box(0.05, 0.05, bz1 - bz0, M.pine, D.beamX, boardTop + 0.05, (bz0 + bz1) / 2), { id: 'viga', group: G.tubos, name: 'Viga da telha', fn: 'Caibro 5 × 5 cm sobre a travessa superior, entre os dois tubos. A telha é parafusada nela e nos calços da casinha.', on: 'sarrafo-topo' });
-  add(box(frameX0 - BOX_X1, 0.06, 0.04, M.pine, (frameX0 + BOX_X1) / 2, 0.82, FRAME_Z), { id: 'mao-francesa', group: G.tubos, name: 'Travessa de ancoragem', fn: 'Liga o suporte à parede lateral da casinha para ele não balançar.', on: 'parede lateral e suporte' });
-
-  // Nicho: parede lateral e parede do fundo. Com a parede alta da casinha do outro lado,
-  // os tubos ficam fechados dos lados e atrás; só a frente fica aberta para o animal.
-  const NX1 = D.niche.x1, NT = D.niche.t;
-  add(box(NT, roofLine(NX1 - NT) - FLOOR, BOX_FRONT_Z - BOX_BACK_Z, M.pine, NX1 - NT / 2, FLOOR, (BOX_BACK_Z + BOX_FRONT_Z) / 2),
-    { id: 'nicho-lado', group: G.tubos, name: 'Parede lateral do nicho', fn: 'Tábuas de palete do piso até a telha. Fecha o lado da ração contra chuva com vento lateral.', on: 'piso do palete' });
-  const nb = new THREE.Shape();
-  // topo 5 cm abaixo dos vales da telha, para a viga passar por cima
-  nb.moveTo(BOX_X1, 0); nb.lineTo(NX1 - NT, 0); nb.lineTo(NX1 - NT, roofLine(NX1 - NT) - FLOOR - 0.052); nb.lineTo(BOX_X1, roofLine(BOX_X1) - FLOOR - 0.052); nb.closePath();
-  const nbm = new THREE.Mesh(new THREE.ExtrudeGeometry(nb, { depth: NT, bevelEnabled: false }), M.pine);
-  nbm.position.set(0, FLOOR, BOX_BACK_Z);
-  add(nbm, { id: 'nicho-fundo', group: G.tubos, name: 'Parede do fundo do nicho', fn: 'Continua a parede do fundo da casinha atrás dos tubos.', on: 'piso do palete' });
+  // tampa traseira do compartimento, com dobradiças embaixo e ferrolho em cima
+  add(extrudeXY([[DIV_X1, 0], [X1, 0], [X1, H_BACK], [DIV_X1, H_BACK]], null, M.pineDark, Z0),
+    { id: 'tampa', group: G.tubos, name: 'Tampa de trás do compartimento', fn: 'Abre para baixo nas dobradiças: o cuidador abastece os tubos por trás, sem se abaixar na frente nem passar a mão perto do animal.', on: 'dobradiças no palete' });
+  for (const x of [DIV_X1 + 0.08, X1 - 0.08]) add(box(0.06, 0.03, 0.006, M.steel, x, FLOOR + 0.03, Z0 - 0.003), { id: `dobradica${x}`, group: G.tubos, name: 'Dobradiça', fn: 'A tampa gira para baixo.', on: 'tampa' });
+  add(box(0.08, 0.025, 0.012, M.steel, (DIV_X1 + X1) / 2, FLOOR + H_BACK - 0.08, Z0 - 0.006), { id: 'ferrolho', group: G.tubos, name: 'Ferrolho', fn: 'Mantém a tampa fechada.', on: 'tampa' });
 
   // ---------- placa de animal comunitário ----------
   const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
@@ -180,26 +173,28 @@ export function buildStation() {
     }
   }
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.15, 0.006), [M.sign, M.sign, M.sign, M.sign, signMat, M.sign]);
-  // À direita da porta, com folga visual e sem encostar no batente.
-  sign.position.set(0.05, FLOOR + 0.58, BOX_FRONT_Z + 0.003);
+  const SIGN_X = (dx0 + D.door.w + DIV_X0) / 2;
+  sign.position.set(SIGN_X, FLOOR + 0.62, Z1 + 0.003);
   add(sign, { id: 'placa', group: G.sinal, name: 'Placa “Pet comunitário”', fn: 'Nome e contato do cuidador: várias leis municipais pedem essa identificação.', on: 'frente' });
 
   // ---------- vista explodida ----------
   const explode = {
-    [G.base]: new THREE.Vector3(0, -0.05, 0), [G.casa]: new THREE.Vector3(0, 0.08, 0),
-    [G.telhado]: new THREE.Vector3(0, 0.32, 0), [G.tubos]: new THREE.Vector3(0.45, 0.05, 0.1), [G.sinal]: new THREE.Vector3(0, 0.08, 0.2),
+    [G.base]: V(0, -0.05, 0), [G.casa]: V(0, 0.08, 0),
+    [G.telhado]: V(0, 0.32, 0), [G.tubos]: V(0.10, 0.05, 0.25), [G.sinal]: V(0, 0.08, 0.2),
   };
   for (const p of parts) p.base = p.mesh.position.clone();
   const capY = yh + R - 0.01 + D.pipe.len + 0.02;
   const anchors = {
-    piso: [new THREE.Vector3(BOX_X0 + 0.02, FLOOR, 0.5), null],
-    porta: [new THREE.Vector3(dx0 + D.door.w / 2, FLOOR + dy0 + D.door.h, BOX_FRONT_Z), 'frente'],
-    beiral: [new THREE.Vector3(ROOF_LO + 0.05, roofLine(ROOF_LO + 0.05) + 0.02, D.roof.zc + 0.5), 'telha'],
-    enchaAgua: [new THREE.Vector3(TUBE_X.agua - 0.06, capY + 0.06, TUBE_Z), 'agua-cap'],
-    enchaRacao: [new THREE.Vector3(TUBE_X.racao + 0.06, capY, TUBE_Z), 'racao-cap'],
-    boca: [mf.mouth.clone().add(new THREE.Vector3(0.05, -0.02, 0.06)), 'racao-boca'],
-    agua: [mw.mouth.clone().add(new THREE.Vector3(-0.04, 0.02, 0.02)), 'agua-boca'],
-    placa: [new THREE.Vector3(0.05, FLOOR + 0.66, BOX_FRONT_Z), 'placa'],
+    piso: [V(X0 + 0.02, FLOOR, 0.5), null],
+    porta: [V(dx0, FLOOR + dy0 + D.door.h * 0.8, Z1), 'frente'],
+    beiral: [V(D.roof.x0 + 0.05, roofY(ROOF_Z[1] - 0.05) + 0.02, ROOF_Z[1] - 0.05), 'telha'],
+    enchaAgua: [V(TUBE_X.agua, capY, TUBE_Z), 'agua-cap'],
+    enchaRacao: [V(TUBE_X.racao, capY, TUBE_Z), 'racao-cap'],
+    boca: [mf.mouth.clone().add(V(0.05, -0.02, 0.04)), 'racao-boca'],
+    agua: [mw.mouth.clone().add(V(-0.05, 0.0, 0.02)), 'agua-boca'],
+    placa: [V(SIGN_X, FLOOR + 0.70, Z1), 'placa'],
+    divisoria: [V(D.box.div, FLOOR + 0.80, Z1), 'divisoria'],
+    tampa: [V(X1, FLOOR + 0.45, Z0), 'tampa'],
   };
-  return { root, parts, explode, anchors, M, info: { yh, waterY, outlets, tubeX: TUBE_X, tubeZ: TUBE_Z, roJ, ri, ro, R, beamTop } };
+  return { root, parts, explode, anchors, M, info: { yh, waterY, outlets, tubeX: TUBE_X, tubeZ: TUBE_Z, roJ, ri, ro, R, capY } };
 }
