@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { D, FLOOR, PF, RAMP, TAN, TZ, H_BACK, roofY, DIV_X0, DIV_X1, ROOF_Z } from '../data/engineering.js';
+import { D, FLOOR, PF, RAMP, TAN, TZ, H_BACK, roofY, DIV_X0, DIV_X1, ROOF_Z, PITCH, TOP_Z, TUBE_Z, YH, WATER_Y, SCOOP_DEG, ASSUME } from '../data/engineering.js';
 
 const BROWSER = typeof document !== 'undefined';
 /** Gerador pseudo-aleatório com semente: o modelo sai igual a cada abertura da página. */
@@ -80,7 +80,7 @@ export function materials() {
     concrete: std(cc ? 0xffffff : 0xa3a59f, { map: cc, bumpMap: cb, bumpScale: 1.2, roughness: 0.96 }),
     hole: std(0x262726, { roughness: 1 }),
     fibro: std(fc ? 0xffffff : 0xbdc0b9, { map: fc, bumpMap: fb, bumpScale: 1, roughness: 0.9, side: THREE.DoubleSide }),
-    pvc: new THREE.MeshPhysicalMaterial({ color: 0xf2f2ee, roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.35, side: THREE.DoubleSide }),
+    pvc: new THREE.MeshPhysicalMaterial({ color: 0xe9eef2, roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.35, side: THREE.DoubleSide }),
     rubber: std(0x1c1c1c, { roughness: 0.9, side: THREE.DoubleSide }),
     steel: std(0x9aa0a6, { metalness: 0.75, roughness: 0.35 }),
     sign: std(0xffd100, { roughness: 0.55 }),
@@ -92,7 +92,7 @@ export function materials() {
 }
 
 // ---------- paredes de tábuas horizontais ----------
-const P = 0.10, GAP = 0.004, BEV = 0.003;   // passo das tábuas, junta entre elas e chanfro
+const P = PITCH, GAP = D.boardGap, BEV = 0.003;   // passo das tábuas, junta entre elas e chanfro
 
 /** Mantém só o que está abaixo da reta v = s·u + c. */
 function clipTop(poly, s, c) {
@@ -135,6 +135,9 @@ function boardGeometry(poly) {
   return g;
 }
 
+/** Passos da montagem: cada peça diz em qual entra. A página de montagem mostra um passo de cada vez. */
+export const STEPS = ['blocos', 'palete', 'paredes', 'pisos', 'rampa', 'tampa', 'tubos', 'telhado', 'placa'];
+
 export function buildStation() {
   const M = materials();
   const root = new THREE.Group();
@@ -143,8 +146,9 @@ export function buildStation() {
   const rnd = rng(2026);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, t, hF } = D.box;
-  const G = { base: 'Base', casa: 'Abrigo', telhado: 'Telhado', tubos: 'Comida e água', sinal: 'Placa' };
+  const G = { base: 'Base', casa: 'Abrigo', telhado: 'Telhado', tubos: 'Comida e água', tampa: 'Tampa de trás', sinal: 'Placa' };
   const cm = (m) => Math.round(m * 100);
+  const PT = D.pallet.top, PB = D.pallet.bot, PL = D.pallet.link, TA = D.pallet.taco;
 
   const add = (obj, meta) => {
     obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !o.userData.noRecv; } });
@@ -161,38 +165,45 @@ export function buildStation() {
     const rr = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
     const g = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, rr), mat); g.position.set(x, y + h / 2, z); return g;
   };
-  const pickBoard = (k, i, seed) => M.boards[(k * 5 + i * 3 + seed) % M.boards.length];
+  const pal = (i) => M.pallet[i % M.pallet.length];
 
-  // ---------- base: blocos, palete e extensão do piso ----------
-  const B = D.block, PX = D.pallet.x0 + D.pallet.w / 2;
-  D.blockXs.forEach((bx, i) => { for (const [sz, end] of [[-1, 'fundo'], [1, 'frente']]) {
-    const blk = rbox(B.w, B.h, B.d, M.concrete, bx, 0, sz * D.blockZ, 0.004);
-    for (const hx of [-0.045, 0.045]) {   // os dois furos do bloco aparecem na ponta
-      const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.082), M.hole);
+  // ---------- base: blocos e palete PBR ----------
+  const B = D.block, PX = D.pallet.x0 + D.pallet.w / 2, EX0 = D.pallet.x0 + D.pallet.w;
+  D.blockXs.forEach((bx, i) => D.blockZs.forEach((bz, j) => {
+    const blk = rbox(B.w, B.h, B.d, M.concrete, bx, 0, bz, 0.004);
+    // deitado, os dois furos do bloco atravessam de frente a fundo e aparecem nas faces compridas
+    for (const hx of [-0.095, 0.095]) for (const sz of [-1, 1]) {
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.085), M.hole);
       hole.position.set(hx, 0, sz * (B.d / 2 + 0.0008)); hole.rotation.y = sz > 0 ? 0 : Math.PI; blk.add(hole);
     }
-    add(blk, { id: `bloco-${i}-${end}`, group: G.base, chap: 'base', name: 'Bloco de concreto deitado', fn: 'Apoia a borda do palete (ou a ponta da extensão) e afasta a madeira da umidade e da enxurrada.', on: 'chão' });
-  } });
-  const xs = [-0.55, 0, 0.55].map((x) => x + PX), zs = [-0.45, 0, 0.45];
-  const pal = (i) => M.pallet[i % M.pallet.length];
-  xs.forEach((x, i) => add(rbox(0.10, 0.02, 1.0, pal(i), x, B.h, 0, 0.002), { id: `palete-base${i}`, group: G.base, chap: 'base', name: 'Palete: tábua de baixo', fn: 'Base do palete.', on: i === 1 ? 'travessas' : 'blocos' }));
-  xs.forEach((x, i) => zs.forEach((z, j) => add(rbox(0.10, 0.08, 0.10, pal(i + j + 1), x, B.h + 0.02, z, 0.002), { id: `palete-taco${i}${j}`, group: G.base, chap: 'base', name: 'Palete: taco', fn: 'Separa as tábuas do palete.', on: `palete-base${i}` })));
-  zs.forEach((z, j) => add(rbox(D.pallet.w, 0.022, 0.10, pal(j + 2), PX, B.h + 0.10, z, 0.002), { id: `palete-travessa${j}`, group: G.base, chap: 'base', name: 'Palete: travessa', fn: 'Amarra os tacos.', on: 'tacos' }));
-  Array.from({ length: 7 }, (_, i) => PX - 0.55 + i * (1.1 / 6)).forEach((x, i) =>
-    add(rbox(0.105, 0.022, 1.0, pal(i), x, B.h + 0.122, 0, 0.002), { id: `palete-piso${i}`, group: G.base, chap: 'base', name: 'Palete: tábua do piso', fn: `Piso a ${cm(FLOOR)} cm do chão.`, on: 'travessas' }));
-  const EX0 = D.pallet.x0 + D.pallet.w;
-  for (const z of [-D.blockZ, D.blockZ]) add(rbox(D.ext, D.extBeam.h, D.extBeam.d, M.pallet[1], EX0 + D.ext / 2, B.h, z, 0.002), { id: `ext-viga${z}`, group: G.base, chap: 'base', name: `Extensão: viga de ${cm(D.ext)} cm`, fn: 'Parafusada na lateral do palete e apoiada no bloco da ponta: segura o piso do compartimento da comida.', on: 'bloco da ponta' });
-  for (const x of [EX0 + 0.04, EX0 + 0.20]) add(rbox(0.105, 0.022, 1.0, pal(3), x, B.h + 0.122, 0, 0.002), { id: `ext-piso${Math.round(x * 100)}`, group: G.base, chap: 'base', name: 'Extensão: tábua do piso', fn: 'Continua o piso do palete até a parede direita.', on: 'vigas da extensão' });
+    add(blk, { id: `bloco-${i}-${j}`, step: 0, group: G.base, chap: 'base', name: 'Bloco de concreto deitado', fn: 'Um sob cada tábua de baixo do palete: afasta a madeira da umidade e da enxurrada.', on: 'chão' });
+  }));
+  const yB = B.h, yT = yB + PB.t, yL = yT + TA.h, yTop = yL + PL.t;      // alturas das camadas do palete
+  const tacoX = [-1, 0, 1].map((k) => PX + k * (D.pallet.w / 2 - TA.w / 2));
+  D.blockZs.forEach((z, j) => add(rbox(D.pallet.w, PB.t, PB.w, pal(j), PX, yB, z, 0.002), { id: `palete-baixo${j}`, step: 1, group: G.base, chap: 'base', name: 'Palete: tábua de baixo (1,20 m × 125 mm)', fn: 'Apoiada nos blocos.', on: 'blocos', wood: { kind: 'base' } }));
+  tacoX.forEach((x, i) => D.blockZs.forEach((z, j) => add(rbox(TA.w, TA.h, TA.w, pal(i + j + 1), x, yT, z, 0.002), { id: `palete-taco${i}${j}`, step: 1, group: G.base, chap: 'base', name: 'Palete: taco de 125 × 125 × 80 mm', fn: 'Separa as tábuas do palete.', on: `palete-baixo${j}`, wood: { kind: 'base' } })));
+  tacoX.forEach((x, i) => add(rbox(PL.w, PL.t, D.pallet.d, pal(i + 2), x, yL, 0, 0.002), { id: `palete-ligacao${i}`, step: 1, group: G.base, chap: 'base', name: 'Palete: tábua de ligação (1,00 m × 125 mm)', fn: 'Amarra os tacos e segura as tábuas de cima.', on: 'tacos', wood: { kind: 'base' } }));
+  TOP_Z.forEach((z, i) => add(rbox(D.pallet.w, PT.t, PT.w, pal(i), PX, yTop, z, 0.002), { id: `palete-piso${i}`, step: 1, group: G.base, chap: 'base', name: 'Palete: tábua de cima (1,20 m × 95 mm)', fn: `Piso a ${cm(FLOOR)} cm do chão.`, on: 'tábuas de ligação', wood: { kind: 'base' } }));
+  // extensão: uma faixa de palete montada com peças de outro palete, apoiada na parte de fora dos blocos da direita
+  const exc = EX0 + D.ext / 2, exT = EX0 + D.ext - TA.w / 2 - 0.01;
+  D.blockZs.forEach((z, j) => {
+    add(rbox(D.ext, PB.t, PB.w, pal(j + 1), exc, yB, z, 0.002), { id: `ext-baixo${j}`, step: 1, group: G.base, chap: 'base', name: 'Extensão: pedaço de tábua de baixo, 30 cm', fn: 'Mesma camada do palete, sobre o bloco.', on: `bloco-1-${j}`, wood: { kind: 'wide', m: D.ext } });
+    add(rbox(TA.w, TA.h, TA.w, pal(j + 2), exT, yT, z, 0.002), { id: `ext-taco${j}`, step: 1, group: G.base, chap: 'base', name: 'Extensão: taco de palete', fn: 'Dá a mesma altura do palete.', on: `ext-baixo${j}`, wood: { kind: 'taco' } });
+  });
+  add(rbox(PL.w, PL.t, D.pallet.d, pal(3), exT, yL, 0, 0.002), { id: 'ext-ligacao', step: 1, group: G.base, chap: 'base', name: 'Extensão: tábua de ligação de 1,00 m', fn: 'Amarra os três tacos da extensão.', on: 'tacos da extensão', wood: { kind: 'wide', m: PL.l } });
+  TOP_Z.forEach((z, i) => add(rbox(D.ext, PT.t, PT.w, pal(i + 1), exc, yTop, z, 0.002), { id: `ext-piso${i}`, step: 1, group: G.base, chap: 'base', name: 'Extensão: tábua de cima cortada com 30 cm', fn: 'Continua o piso até a parede direita, parafusada na tábua de ligação e encostada no palete.', on: 'ext-ligacao', wood: { kind: 'top', m: D.ext } }));
 
   // ---------- paredes ----------
-  const wall = ({ id, name, fn, group, chap, rows, pos, rotY = 0, seed, set, mats = M.boards }) => {
+  const wall = ({ id, name, fn, group, chap, rows, pos, rotY = 0, seed, set, mats = M.boards, step = 2, extra = {} }) => {
     const g = new THREE.Group();
+    let m = 0;
     rows.forEach(({ k, poly }, i) => {
       const geo = boardGeometry(poly); if (rotY) geo.rotateY(rotY);
       g.add(new THREE.Mesh(geo, mats[(k * 5 + i * 3 + seed) % mats.length]));
+      const us = poly.map((p) => p[0]); m += Math.max(...us) - Math.min(...us);
     });
     g.position.set(...pos);
-    add(g, { id, group, chap, name, fn, on: 'piso' });
+    add(g, { id, group, chap, name, fn, on: 'piso', step, wood: { kind: 'top', m }, ...extra });
     if (set) fadeable(g, set);
     return g;
   };
@@ -202,63 +213,55 @@ export function buildStation() {
     name: `Frente do abrigo com porta ${cm(D.door.w)} × ${cm(D.door.h)} cm`, fn: `Porta longe da comida, ${cm(D.door.sill)} cm acima do piso para a água do chão não entrar.` });
   wall({ id: 'verga', group: G.tubos, chap: 'comida', set: 'front', seed: 2, pos: [0, FLOOR, Z1 - t],
     rows: rowsFor({ u0: DIV_X1, u1: X1, top: { s: 0, c: hF }, vmin: D.lintel }),
-    name: 'Verga da abertura da comida', fn: `Fecha a frente do compartimento de ${cm(D.lintel)} cm para cima: segura a chuva que vem de frente e deixa o animal entrar por baixo.` });
+    name: 'Verga da abertura da comida', fn: `Fecha a frente do compartimento de ${cm(D.lintel)} cm para cima: segura a chuva de frente e deixa o animal entrar por baixo.` });
   wall({ id: 'fundo', group: G.casa, chap: 'abrigo', seed: 3, pos: [0, FLOOR, Z0],
     rows: rowsFor({ u0: X0, u1: DIV_X1, top: { s: 0, c: H_BACK } }), name: 'Fundo do abrigo', fn: 'Tábuas de palete na horizontal, bem juntas.' });
-  const zi0 = Z0 + t, zi1 = Z1 - t, sideTop = { s: TAN, c: H_BACK + TZ * TAN };
-  const sideRows = () => rowsFor({ u0: zi0, u1: zi1, top: sideTop });
+  const zi0 = Z0 + t, zi1 = Z1 - t, sideTopL = { s: TAN, c: H_BACK + TZ * TAN };
+  const sideRows = () => rowsFor({ u0: zi0, u1: zi1, top: sideTopL });
   wall({ id: 'lado-esq', group: G.casa, chap: 'abrigo', seed: 4, pos: [X0 + t, FLOOR, 0], rotY: -Math.PI / 2, rows: sideRows(), name: 'Parede esquerda do abrigo', fn: 'Tábuas de palete; isopor por dentro em lugar frio.' });
   wall({ id: 'divisoria', group: G.casa, chap: 'divisoria', seed: 5, pos: [DIV_X0 + t, FLOOR, 0], rotY: -Math.PI / 2, rows: sideRows(), name: 'Divisória', fn: 'Separa o abrigo da comida: quem come não fica na porta de quem dorme, e o cheiro de ração não entra no abrigo.' });
   wall({ id: 'lado-dir', group: G.tubos, chap: 'comida', seed: 6, pos: [X1, FLOOR, 0], rotY: -Math.PI / 2, rows: sideRows(), name: 'Parede direita do compartimento', fn: 'Fecha a comida e a água contra chuva com vento de lado.' });
-  wall({ id: 'tampa', group: G.tubos, chap: 'comida', seed: 7, pos: [0, FLOOR, Z0], mats: M.pallet,
-    rows: rowsFor({ u0: DIV_X1, u1: X1, top: { s: 0, c: H_BACK } }), name: 'Tampa de trás do compartimento', fn: 'Abre para baixo nas dobradiças: o cuidador abastece os tubos por trás, sem se abaixar na frente nem passar a mão perto do animal.' });
-  {   // a tampa gira em torno das dobradiças, na borda de baixo: o viewer a abre no capítulo "Abastecer"
-    const tg = parts.find((q) => q.meta.id === 'tampa'), pv = new THREE.Group();
-    root.remove(tg.mesh); pv.position.set(0, FLOOR + 0.03, Z0); tg.mesh.position.set(0, -0.03, 0); pv.add(tg.mesh);
-    pv.userData.meta = tg.meta; pv.userData.open = true; root.add(pv); tg.mesh = pv;
-  }
-  for (const x of [DIV_X1 + 0.08, X1 - 0.08]) add(rbox(0.06, 0.03, 0.006, M.steel, x, FLOOR + 0.03, Z0 - 0.003, 0.001), { id: `dobradica${x}`, group: G.tubos, chap: 'comida', name: 'Dobradiça', fn: 'A tampa gira para baixo.', on: 'tampa' });
-  add(rbox(0.08, 0.025, 0.012, M.steel, (DIV_X1 + X1) / 2, FLOOR + H_BACK - 0.08, Z0 - 0.006, 0.002), { id: 'ferrolho', group: G.tubos, chap: 'comida', name: 'Ferrolho', fn: 'Mantém a tampa fechada.', on: 'tampa' });
 
   // prumos de canto de 5 × 5 cm, por dentro das paredes: seguram as terças
   const post = 0.05;
   for (const [x, z, h, n] of [[X0 + t, zi1 - post, hF, 'frente-esq'], [X1 - t - post, zi1 - post, hF, 'frente-dir'], [X0 + t, zi0, H_BACK, 'fundo-esq'], [X1 - t - post, zi0, H_BACK, 'fundo-dir']])
-    add(rbox(post, h, post, M.lumber[2], x + post / 2, FLOOR, z + post / 2, 0.002), { id: `prumo-${n}`, group: G.casa, chap: 'abrigo', name: 'Prumo de caibro 5 × 5 cm', fn: 'Segura a terça do telhado no canto.', on: 'piso' });
+    add(rbox(post, h, post, M.lumber[2], x + post / 2, FLOOR, z + post / 2, 0.002), { id: `prumo-${n}`, step: 2, group: G.casa, chap: 'abrigo', name: 'Prumo de caibro 5 × 5 cm', fn: 'Segura a terça do telhado no canto.', on: 'piso' });
 
   // moldura e cortina de tiras na porta
   const fw = 0.03, fz = Z1 + 0.004;
   for (const [w, h, x, y, n] of [[fw, door.v1 - door.v0 + 2 * fw, door.u0 - fw / 2, door.v0 - fw, 'esq'], [fw, door.v1 - door.v0 + 2 * fw, door.u1 + fw / 2, door.v0 - fw, 'dir'], [door.u1 - door.u0 + 2 * fw, fw, (door.u0 + door.u1) / 2, door.v1, 'topo']])
-    add(rbox(w, h, 0.008, M.lumber[3], x, FLOOR + y, fz, 0.001), { id: `moldura-${n}`, group: G.casa, chap: 'abrigo', name: 'Moldura da porta', fn: 'Esconde o corte das tábuas e protege a borda da porta.', on: 'frente' });
+    add(rbox(w, h, 0.008, M.lumber[3], x, FLOOR + y, fz, 0.001), { id: `moldura-${n}`, step: 2, group: G.casa, chap: 'abrigo', name: 'Moldura da porta', fn: 'Esconde o corte das tábuas e protege a borda da porta.', on: 'frente' });
   for (let i = 0; i < 5; i++) add(rbox(0.05, D.door.h - 0.03, 0.004, M.rubber, dx0 + 0.03 + i * 0.06, FLOOR + dy0 + 0.01, Z1 - 0.009, 0.001),
-    { id: `cortina${i}`, group: G.casa, chap: 'abrigo', name: 'Cortina de tiras', fn: 'Tiras flexíveis e soltas, para o animal passar.', on: 'pendurada' });
-  // moldura e cortina somem na vista "por dentro" junto com a frente
+    { id: `cortina${i}`, step: 3, group: G.casa, chap: 'abrigo', name: 'Cortina de tiras', fn: 'Tiras flexíveis e soltas, para o animal passar.', on: 'pendurada' });
   for (const p of parts) if (/^(moldura|cortina)/.test(p.meta.id)) fadeable(p.mesh, 'front');
 
-  // forro do abrigo: limita a altura e esconde o vão sob a telha
-  add(rbox(DIV_X0 - X0 - t, 0.02, zi1 - zi0, M.lumber[4], (X0 + t + DIV_X0) / 2, FLOOR + D.ceil, (zi0 + zi1) / 2, 0.002),
-    { id: 'forro', group: G.casa, chap: 'abrigo', name: `Forro do abrigo a ${cm(D.ceil)} cm`, fn: 'Limita a altura do abrigo: abrigos grandes perdem calor rápido (Alley Cat Allies). O vão acima dele, até a telha, é aberto pelas ondas da telha sobre as terças.', on: 'paredes' });
-  fadeable(parts[parts.length - 1].mesh, 'forro');
+  // forro do abrigo, de tábuas lado a lado: limita a altura e esconde o vão sob a telha
+  {
+    const fwid = DIV_X0 - X0 - t, n = Math.ceil((zi1 - zi0) / PITCH), g = new THREE.Group();
+    for (let i = 0; i < n; i++) { const d = Math.min(PT.w, zi1 - zi0 - i * PITCH); g.add(rbox(fwid, PT.t, d, M.lumber[(i + 4) % M.lumber.length], (X0 + t + DIV_X0) / 2, FLOOR + D.ceil, zi1 - i * PITCH - d / 2, 0.002)); }
+    add(g, { id: 'forro', step: 3, group: G.casa, chap: 'abrigo', name: `Forro do abrigo a ${cm(D.ceil)} cm`, fn: 'Limita a altura do abrigo: abrigos grandes perdem calor rápido (Alley Cat Allies).', on: 'paredes', wood: { kind: 'top', m: n * fwid } });
+    fadeable(g, 'forro');
+  }
 
   // palha no chão do abrigo
   {
     const geo = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 5); geo.rotateZ(Math.PI / 2);
     const N = 900, straw = new THREE.InstancedMesh(geo, M.straw, N), o = new THREE.Object3D(), col = new THREE.Color();
-        const xMin = X0 + t + 0.012, xMax = DIV_X0 - 0.012, zMin = zi0 + 0.012, zMax = zi1 - 0.012;
+    const xMin = X0 + t + 0.012, xMax = DIV_X0 - 0.012, zMin = zi0 + 0.012, zMax = zi1 - 0.012;
     for (let i = 0; i < N; i++) {
       const px = xMin + 0.06 + rnd() * (xMax - xMin - 0.12), pz = zMin + 0.06 + rnd() * (zMax - zMin - 0.12), yaw = rnd() * Math.PI;
-      // o fio nunca passa da parede: o comprimento cabe na folga até a parede mais próxima, na direção em que ele aponta
       const room = 2 * Math.min(Math.min(px - xMin, xMax - px) / Math.max(0.05, Math.abs(Math.cos(yaw))), Math.min(pz - zMin, zMax - pz) / Math.max(0.05, Math.abs(Math.sin(yaw))));
       o.position.set(px, FLOOR + 0.006 + rnd() * rnd() * 0.06, pz);
       o.rotation.set((rnd() - 0.5) * 0.3, yaw, (rnd() - 0.5) * 0.2, 'YXZ');
       o.scale.set(Math.min(0.16 + rnd() * 0.2, room * 0.9), 1, 1); o.updateMatrix(); straw.setMatrixAt(i, o.matrix);
       straw.setColorAt(i, col.setHSL(0.115 + rnd() * 0.03, 0.55 + rnd() * 0.15, 0.5 + rnd() * 0.15));
     }
-    add(straw, { id: 'palha', group: G.casa, chap: 'abrigo', name: 'Palha seca', fn: 'Cama do abrigo. A Humane World recomenda palha, não cobertor: o cobertor guarda umidade.', on: 'piso' });
+    add(straw, { id: 'palha', step: 3, group: G.casa, chap: 'abrigo', name: 'Palha seca', fn: 'Cama do abrigo. A Humane World recomenda palha, não cobertor: o cobertor guarda umidade.', on: 'piso' });
   }
 
   // ---------- telhado: terças e duas telhas caindo para o fundo ----------
   for (const [z, h, id] of [[TZ, hF, 'terca-frente'], [-TZ, H_BACK, 'terca-fundo']])
-    add(rbox(X1 - X0, D.terca, D.terca, M.lumber[1], 0, FLOOR + h, z, 0.002), { id, group: G.telhado, chap: 'telhado', name: 'Terça: caibro 5 × 5 cm', fn: 'Apoio da telha. A Brasilit pede apoio de pelo menos 4 cm de largura e a telha de 1,53 m precisa de 2.', on: id === 'terca-frente' ? 'frente e verga' : 'fundo e tampa' });
+    add(rbox(X1 - X0, D.terca, D.terca, M.lumber[1], 0, FLOOR + h, z, 0.002), { id, step: 7, group: G.telhado, chap: 'telhado', name: 'Terça: caibro 5 × 5 cm', fn: 'Apoio da telha. A Brasilit pede apoio de pelo menos 4 cm de largura e a telha de 1,53 m precisa de 2.', on: id === 'terca-frente' ? 'frente e verga' : 'fundo e prumo' });
   const th = Math.atan(TAN), THICK = 0.006, WL = 0.177;
   const sheet = (width, xc, id, name, lift) => {
     const amp = D.roof.amp, N = Math.round(width / (WL / 12)), yAt = (x) => (amp * (1 + Math.cos(((x - width / 2) / WL) * TAU))) / 2, pts = [];
@@ -269,7 +272,7 @@ export function buildStation() {
     g.applyMatrix4(new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, Math.cos(th), -Math.sin(th)), V(0, Math.sin(th), Math.cos(th))));
     g = toCreasedNormals(g, Math.PI / 4);
     const m = new THREE.Mesh(g, M.fibro); m.position.set(xc, roofY(0) + lift, 0); m.userData.noRecv = true;
-    add(m, { id, group: G.telhado, chap: 'telhado', name, fn: 'Fibrocimento 6 mm. Cai para o fundo, longe da porta e da comida.', on: 'terças' });
+    add(m, { id, step: 7, group: G.telhado, chap: 'telhado', name, fn: 'Fibrocimento 6 mm. Cai para o fundo, longe da porta e da comida.', on: 'terças' });
     fadeable(m, 'roof');
     return m;
   };
@@ -283,53 +286,67 @@ export function buildStation() {
     const scr = new THREE.InstancedMesh(sg, M.steel, spots.length), o = new THREE.Object3D();
     spots.forEach(([x, z, lift], i) => { o.position.set(x, roofY(z) + D.roof.amp + THICK + 0.004 + lift, z); o.rotation.set(-th, 0, 0); o.updateMatrix(); scr.setMatrixAt(i, o.matrix); });
     scr.userData.noRecv = true;
-    add(scr, { id: 'telha-parafusos', group: G.telhado, chap: 'telhado', name: 'Parafusos de telha', fn: 'Prendem a telha na terça, sempre na crista da onda, com arruela de vedação.', on: 'terças' });
+    add(scr, { id: 'telha-parafusos', step: 7, group: G.telhado, chap: 'telhado', name: 'Parafusos de telha', fn: 'Prendem a telha na terça, sempre na crista da onda, com arruela de vedação.', on: 'terças' });
     fadeable(scr, 'roof');
   }
 
   // ---------- piso solto do compartimento da comida: tábuas lado a lado sobre o palete e a extensão ----------
-  {
-    const T = D.tray, cx = (DIV_X1 + X1 - t) / 2, zTop = Z1;
-    for (let i = 0; i < T.boards; i++) {
-      const zc = zTop - T.bw / 2 - i * (T.bw + T.gap);
-      add(rbox(T.w, T.h, T.bw, pal(i + 2), cx, FLOOR, zc, 0.002), { id: `piso-comida${i}`, group: G.tubos, chap: 'comida', name: 'Piso do compartimento: tábua solta', fn: 'Nove tábuas soltas de 66 cm sobre o palete: a ração que cai e a água que respinga não passam para baixo, e cada tábua sai para lavar.', on: 'palete e extensão' });
-    }
+  const TR = D.tray, trayX0 = DIV_X1, trayX1 = X1 - t, trayW = trayX1 - trayX0;
+  for (let i = 0; i < TR.boards; i++) {
+    const zc = TR.z0 - TR.bw / 2 - i * (TR.bw + TR.gap);
+    add(rbox(trayW, TR.h, TR.bw, pal(i + 2), (trayX0 + trayX1) / 2, FLOOR, zc, 0.002), { id: `piso-comida${i}`, step: 3, group: G.tubos, chap: 'comida', name: 'Piso do compartimento: tábua solta', fn: `${TR.boards} tábuas soltas de ${cm(trayW)} cm sobre o palete: a ração que cai e a água que respinga não passam para baixo, e cada tábua sai para lavar.`, on: 'palete e extensão', wood: { kind: 'top', m: trayW } });
   }
 
-  // ---------- rampa: tábuas sobre três vigas cortadas na inclinação, na frente da porta e do compartimento ----------
+  // ---------- rampa: tábuas sobre quatro caibros na inclinação, na frente da porta e do compartimento ----------
   {
     const R2 = RAMP, n = new THREE.Vector2(Math.sin(R2.a), Math.cos(R2.a));   // normal da rampa: (z, y)
     const tdir = new THREE.Vector2(Math.cos(R2.a), -Math.sin(R2.a));          // desce para a frente
     const top = new THREE.Vector2(Z1, R2.rise);                               // canto de cima da superfície
-    const xs0 = Array.from({ length: R2.stringers }, (_, i) => R2.x0 + 0.03 + (i * (R2.w - 0.06 - R2.stringer)) / (R2.stringers - 1));
-    const yEnd = R2.rise - R2.t / Math.cos(R2.a), zEnd = Z1 + yEnd / Math.tan(R2.a);
+    const ca = Math.cos(R2.a), ta = Math.tan(R2.a), sw = R2.stringer;
+    const yUnder = (z) => R2.rise - R2.t / ca - (z - Z1) * ta;               // face de baixo das tábuas
+    const zTop0 = Z1 + yUnder(Z1) / ta, zBot0 = Z1 + (yUnder(Z1) - sw / ca) / ta;
+    const xs0 = Array.from({ length: R2.stringers }, (_, i) => R2.x0 + 0.06 + (i * (R2.w - 0.12 - sw)) / (R2.stringers - 1) + sw / 2);
     for (const [i, x] of xs0.entries()) {
-      const shape = new THREE.Shape([new THREE.Vector2(Z1, 0), new THREE.Vector2(zEnd, 0), new THREE.Vector2(Z1, yEnd)]);
-      const g = new THREE.ExtrudeGeometry(shape, { depth: R2.stringer, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(x + R2.stringer / 2, 0, 0);
-      add(new THREE.Mesh(g, M.lumber[i % M.lumber.length]), { id: `rampa-viga${i}`, group: G.base, chap: 'acesso', name: 'Rampa: viga cortada na inclinação', fn: 'Apoiada no chão e parafusada na frente do palete; segura as tábuas da rampa.', on: 'chão' });
+      const shape = new THREE.Shape([new THREE.Vector2(Z1, yUnder(Z1)), new THREE.Vector2(Z1, yUnder(Z1) - sw / ca), new THREE.Vector2(zBot0, 0), new THREE.Vector2(zTop0, 0)]);
+      const g = new THREE.ExtrudeGeometry(shape, { depth: sw, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(x + sw / 2, 0, 0);
+      add(new THREE.Mesh(g, M.lumber[i % M.lumber.length]), { id: `rampa-viga${i}`, step: 4, group: G.base, chap: 'acesso', name: 'Rampa: caibro 5 × 5 cm na inclinação', fn: 'Cortado nas duas pontas: encosta na frente do palete em cima e apoia no chão embaixo. Segura as tábuas.', on: 'chão' });
     }
     for (let i = 0; i < R2.boards; i++) {
       const s0 = R2.bw / 2 + i * (R2.bw + R2.gap), c = top.clone().addScaledVector(tdir, s0).addScaledVector(n, -R2.t / 2);
       const m = new THREE.Mesh(new RoundedBoxGeometry(R2.w, R2.t, R2.bw, 2, 0.002), pal(i + 1));
       m.position.set(R2.x0 + R2.w / 2, c.y, c.x); m.rotation.x = R2.a;
-      add(m, { id: `rampa-tabua${i}`, group: G.base, chap: 'acesso', name: 'Rampa: tábua de palete', fn: `Sobe ${cm(R2.rise)} cm em ${cm(R2.run)} cm, a ${R2.deg.toFixed(0)}°.`, on: 'vigas da rampa' });
+      add(m, { id: `rampa-tabua${i}`, step: 4, group: G.base, chap: 'acesso', name: 'Rampa: tábua de cima de palete, 1,20 m', fn: `Sobe ${cm(R2.rise)} cm em ${cm(R2.run)} cm, a ${R2.deg.toFixed(0)}°.`, on: 'vigas da rampa', wood: { kind: 'top', m: R2.w } });
     }
+    const yEnd = R2.rise - R2.t / ca, zEnd = Z1 + yEnd / ta;
     for (let i = 0; i < R2.landing; i++) {   // patamar: tábuas planas no chão, na continuação da rampa
       const m = new THREE.Mesh(new RoundedBoxGeometry(R2.w, R2.t, R2.bw, 2, 0.002), pal(i + 3));
       m.position.set(R2.x0 + R2.w / 2, R2.t / 2, zEnd + R2.gap + R2.bw / 2 + i * (R2.bw + R2.gap));
-      add(m, { id: `patamar-tabua${i}`, group: G.base, chap: 'acesso', name: 'Patamar: tábua de palete no chão', fn: `Chão firme de ${cm(R2.apron)} cm antes da rampa: o animal chega, ajeita a pata e sobe.`, on: 'chão' });
+      add(m, { id: `patamar-tabua${i}`, step: 4, group: G.base, chap: 'acesso', name: 'Patamar: tábua de palete no chão', fn: `Chão firme de ${cm(R2.apron)} cm antes da rampa: o animal chega, ajeita a pata e sobe.`, on: 'chão', wood: { kind: 'top', m: R2.w } });
     }
     for (const i of [1, 3, 5, 7]) {   // ripas transversais: pegada para a pata
       const s0 = R2.bw / 2 + i * (R2.bw + R2.gap), c = top.clone().addScaledVector(tdir, s0).addScaledVector(n, 0.007);
       const m = new THREE.Mesh(new RoundedBoxGeometry(R2.w - 0.06, 0.014, 0.03, 2, 0.002), M.lumber[(i + 2) % M.lumber.length]);
       m.position.set(R2.x0 + R2.w / 2, c.y, c.x); m.rotation.x = R2.a;
-      add(m, { id: `rampa-ripa${i}`, group: G.base, chap: 'acesso', name: 'Rampa: ripa de pegada', fn: 'Dá apoio à pata e evita escorregar, sobretudo molhada.', on: `rampa-tabua${i}` });
+      add(m, { id: `rampa-ripa${i}`, step: 4, group: G.base, chap: 'acesso', name: 'Rampa: ripa de pegada', fn: 'Dá apoio à pata e evita escorregar, sobretudo molhada.', on: `rampa-tabua${i}` });
     }
   }
 
+  // ---------- tampa de trás: sai inteira, levando os dois tubos ----------
+  const lidX0 = DIV_X1 + 0.002, lidX1 = X1 - 0.002, LID_H = H_BACK - 0.04;   // 4 cm de folga embaixo da terça: a tampa sobe um pouco para sair
+  wall({ id: 'tampa', group: G.tampa, chap: 'abastecer', seed: 7, pos: [0, FLOOR, Z0], mats: M.pallet, step: 5, extra: { lid: true },
+    rows: rowsFor({ u0: lidX0, u1: lidX1, top: { s: 0, c: LID_H } }), name: 'Tampa de trás', fn: 'Sai inteira, para trás, com os dois tubos presos nela. Fica em pé: assim a água não derrama.' });
+  for (const [i, x] of [lidX0 + 0.11, lidX1 - 0.11].entries())
+    add(rbox(0.12, 0.03, 0.03, M.steel, x, FLOOR + 0.42, Z0 - 0.03, 0.006), { id: `puxador${i}`, step: 5, group: G.tampa, chap: 'abastecer', name: 'Puxador', fn: 'Para levantar e carregar a tampa com os tubos.', on: 'tampa', lid: true });
+  for (const [i, x] of [lidX0 + 0.015, lidX1 - 0.015].entries())
+    add(rbox(0.03, 0.08, 0.012, M.lumber[5], x, FLOOR + LID_H - 0.06, Z0 - 0.012, 0.002), { id: `tramela${i}`, step: 5, group: G.tampa, chap: 'abastecer', name: 'Tramela', fn: 'Gira para cima e solta a tampa.', on: i ? 'parede direita' : 'fundo do abrigo' });
+  add(rbox(0.08, 0.025, 0.012, M.steel, (lidX0 + lidX1) / 2, FLOOR + LID_H - 0.1, Z0 - 0.012, 0.002), { id: 'ferrolho', step: 5, group: G.tampa, chap: 'abastecer', name: 'Ferrolho', fn: 'Tranca a tampa. Aceita cadeado.', on: 'tampa', lid: true });
+  const tacoZ = Z0 + t + TA.h / 2;
+  for (const [id, x] of Object.entries(D.tubeX)) for (const [j, y] of D.holder.ys.entries())
+    add(rbox(TA.w, TA.w, TA.h, pal(j + 1), x, FLOOR + y, tacoZ, 0.002), { id: `taco-${id}${j}`, step: 5, group: G.tampa, chap: 'abastecer', name: 'Taco de palete parafusado na tampa', fn: 'Afasta o tubo da tampa: a cinta abraça o tubo e o taco.', on: 'tampa', lid: true, wood: { kind: 'taco' } });
+
   // ---------- comedouro e bebedouro de PVC ----------
   const ro = D.pipe.od / 2, ri = D.pipe.id / 2, roJ = 0.056, R = D.bendR;
-  const TUBE_X = D.tubeX, TUBE_Z = D.tubeZ, yh = FLOOR + PF + roJ;
+  const TUBE_X = D.tubeX, yh = YH;
   const cylBetween = (a, b, r, mat = M.pvc, open = true) => {
     const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 32, 1, open), mat);
     m.position.copy(a).add(b).multiplyScalar(0.5);
@@ -341,71 +358,83 @@ export function buildStation() {
     const pts = []; for (let i = 0; i <= 16; i++) pts.push(arcPt(x, cz, cy, a0 + ((a1 - a0) * i) / 16));
     return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 32, false), M.pvc);
   };
-  const ring = (c, dir, r = roJ + 0.0045) => { const m = cylBetween(c.clone().addScaledVector(dir, -0.014), c.clone().addScaledVector(dir, 0.014), r); return m; };
-  /** Boca: tubo aberto cujo fim é cortado por um plano horizontal. Com o eixo a 45°, o corte alonga a borda de baixo, como uma colher, e encurta a de cima. */
-  const cutMouth = (e, dir, len, r) => {
-    const p = V(0, -Math.SQRT1_2, Math.SQRT1_2), X = V(1, 0, 0), N = 48, pos = [], idx = [];
+  const ring = (c, dir, r = roJ + 0.0045) => cylBetween(c.clone().addScaledVector(dir, -0.014), c.clone().addScaledVector(dir, 0.014), r);
+  /** Tubo aberto cuja ponta é cortada por um plano. `cut(θ)` dá, para cada ponto da borda, até onde o tubo vai. */
+  const cutTube = (e, dir, up, r, cut) => {
+    const X = new THREE.Vector3().crossVectors(dir, up).normalize(), N = 48, pos = [], idx = [];
     for (let i = 0; i <= N; i++) {
-      const th = (i / N) * Math.PI * 2, u = p.clone().multiplyScalar(Math.cos(th)).addScaledVector(X, Math.sin(th)).multiplyScalar(r);
-      for (const t of [-0.01, len + r * Math.cos(th)]) pos.push(...e.clone().addScaledVector(dir, t).add(u).toArray());
+      const a = (i / N) * Math.PI * 2, u = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(X, Math.sin(a)).multiplyScalar(r);
+      for (const s of [-0.01, cut(a)]) pos.push(...e.clone().addScaledVector(dir, s).add(u).toArray());
     }
     for (let i = 0; i < N; i++) { const a = 2 * i, b = 2 * i + 1, c = 2 * i + 2, d = 2 * i + 3; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     return new THREE.Mesh(g, M.pvc);
   };
   const outlets = {};
-  function unit(id, x, z0, label, fill) {
-    const vy0 = yh + R - 0.01, len = D.pipe.len, z1 = z0 + R, z2 = z1 + 0.06, dir = V(0, Math.SQRT1_2, Math.SQRT1_2);
-    const mk = (obj, meta, set = 'pvc') => { add(obj, { group: G.tubos, chap: 'tubos', ...meta }); fadeable(obj, set); return obj; };
-    mk(arc(x, z0 + R, yh + R, Math.PI, 1.5 * Math.PI), { id: `${id}-j90`, name: id === 'agua' ? 'Joelho 90° do bocal: o tubo encaixa aqui' : 'Joelho 90° de 100 mm', fn: id === 'agua' ? 'Leva a água para a frente. O tubo entra neste joelho com anel de borracha, sem cola, e sai junto para encher.' : 'Leva o conteúdo do tubo para a frente.', on: 'piso' });
+  const vy0 = yh + R - 0.01, len = D.pipe.len, z0 = TUBE_Z, z1 = z0 + R;
+  function riser(id, x, label, fill) {
+    const mk = (obj, meta, set = 'pvc') => { add(obj, { group: G.tubos, chap: 'tubos', step: 6, lid: true, ...meta }); fadeable(obj, set); return obj; };
+    mk(arc(x, z1, yh + R, Math.PI, 1.5 * Math.PI), { id: `${id}-j90`, name: 'Joelho de 90°: o tubo encaixa aqui', fn: 'Leva o conteúdo do tubo para a frente. O tubo entra com anel de borracha, sem cola, e sai para lavar.', on: 'piso' });
     mk(cylBetween(V(x, vy0, z0), V(x, vy0 + len, z0), ro), { id: `${id}-tubo`, name: `Tubo de 100 mm × ${cm(len)} cm (${label})`, fn: fill, on: `${id}-j90` });
     const capM = id === 'agua' ? M.capWater : M.capFood;
-    add(cylBetween(V(x, vy0 + len - 0.025, z0), V(x, vy0 + len + 0.02, z0), roJ, capM, false), { id: `${id}-cap`, group: G.tubos, chap: 'tubos', name: id === 'agua' ? 'Tampão azul com anel de borracha: fica fechado' : 'Tampão marrom: encha a ração aqui', fn: id === 'agua' ? 'Precisa vedar: é o vácuo dentro do tubo que segura a água. Não se abre: a água entra pela ponta de baixo, com o tubo de cabeça para baixo.' : 'Abre para encher de ração. Abasteça pela tampa de trás.', on: `${id}-tubo` });
-    mk(cylBetween(V(x, yh, z1 - 0.01), V(x, yh, z2 + 0.01), ro), { id: `${id}-curto`, name: 'Pedaço de tubo de 6 cm', fn: 'Liga os dois joelhos.', on: `${id}-j90` });
-    mk(arc(x, z2, yh + R, -0.5 * Math.PI, -0.25 * Math.PI), { id: `${id}-j45`, name: 'Joelho 45° de 100 mm', fn: 'Levanta a boca acima do nível da água e da ração.', on: `${id}-curto` });
+    add(cylBetween(V(x, vy0 + len - 0.025, z0), V(x, vy0 + len + 0.02, z0), roJ, capM, false), { id: `${id}-cap`, step: 6, lid: true, group: G.tubos, chap: 'tubos', name: id === 'agua' ? 'Tampão azul: fica fechado' : 'Tampão marrom: a ração entra aqui', fn: id === 'agua' ? 'Precisa vedar: é o vácuo no alto do tubo que segura a água. A água entra por baixo, com o tubo de cabeça para baixo.' : 'Abre para encher de ração.', on: `${id}-tubo` });
+    const path = [V(x, vy0 + len - 0.03, z0), V(x, yh + R, z0)];
+    for (let i = 1; i <= 12; i++) path.push(arcPt(x, z1, yh + R, Math.PI + (0.5 * Math.PI * i) / 12));
+    return { mk, path };
+  }
+  // água: joelho 90°, pedaço reto, joelho 45° e boca a 45°, cortada na horizontal
+  {
+    const x = TUBE_X.agua, { mk, path } = riser('agua', x, 'água', `Até ${(Math.PI * ri * ri * len * 1000).toFixed(1).replace('.', ',')} L.`);
+    const z2 = z1 + D.mouth.straight, dir = V(0, Math.SQRT1_2, Math.SQRT1_2);
+    mk(cylBetween(V(x, yh, z1 - 0.01), V(x, yh, z2 + 0.01), ro), { id: 'agua-curto', name: `Pedaço de tubo de ${cm(D.mouth.straight)} cm`, fn: 'Liga os dois joelhos.', on: 'agua-j90' });
+    mk(arc(x, z2, yh + R, -0.5 * Math.PI, -0.25 * Math.PI), { id: 'agua-j45', name: 'Joelho de 45°', fn: 'Levanta a boca acima do nível da água.', on: 'agua-curto' });
     const e = arcPt(x, z2, yh + R, -0.25 * Math.PI), ML = D.mouth.len, m = e.clone().addScaledVector(dir, ML);
-    mk(cutMouth(e, dir, ML, ro), { id: `${id}-boca`, name: 'Boca cortada na diagonal, como uma colher', fn: 'Cortada na diagonal, como uma colher: a borda de baixo avança e a de cima é cortada, e o animal come ou bebe de cima. A borda fica acima do nível de equilíbrio, então nada transborda.', on: `${id}-j45` });
-    // anéis nas emendas: mostram onde os tubos se encaixam
+    mk(cutTube(e, dir, V(0, Math.SQRT1_2, -Math.SQRT1_2).negate(), ro, (a) => ML + ro * Math.cos(a)), { id: 'agua-boca', name: 'Boca da água, cortada como uma colher', fn: 'A borda de baixo avança e a de cima é cortada: o animal bebe de cima. A borda fica acima do nível de equilíbrio.', on: 'agua-j45' });
     const rings = new THREE.Group();
     for (const [c, d] of [[V(x, vy0 + 0.02, z0), V(0, 1, 0)], [V(x, yh, z1), V(0, 0, 1)], [V(x, yh, z2), V(0, 0, 1)], [e, dir]]) rings.add(ring(c, d));
-    mk(rings, { id: `${id}-aneis`, name: 'Emendas dos tubos', fn: 'Onde um tubo ou joelho encaixa no outro.', on: `${id}-tubo` });
-    // caminho do centro do tubo, para o líquido ou a ração por dentro
-    const path = [V(x, vy0 + len - 0.03, z0), V(x, yh + R, z0)];
-    for (let i = 1; i <= 12; i++) path.push(arcPt(x, z0 + R, yh + R, Math.PI + (0.5 * Math.PI * i) / 12));
-    path.push(V(x, yh, z2));
-    for (let i = 1; i <= 8; i++) path.push(arcPt(x, z2, yh + R, -0.5 * Math.PI + (0.25 * Math.PI * i) / 8));
-    if (id === 'agua') add(cylBetween(V(x, vy0 - 0.012, z0), V(x, vy0 + 0.016, z0), roJ + 0.0075, M.capWater, false), { id: 'agua-junta', group: G.tubos, chap: 'tubos', name: 'Junta do bocal, com anel de borracha', fn: 'Puxe o tubo para cima para soltá-lo do bocal, ou o bocal para baixo, com o tubo de cabeça para baixo.', on: 'agua-j90' });
-    outlets[id] = { mouth: m, dir, rimLow: m.y, elbowEnd: e, x, z0, path };
-    return outlets[id];
+    mk(rings, { id: 'agua-aneis', name: 'Emendas dos tubos', fn: 'Onde um tubo ou joelho encaixa no outro.', on: 'agua-tubo' });
+    add(cylBetween(V(x, vy0 - 0.012, z0), V(x, vy0 + 0.016, z0), roJ + 0.0075, M.capWater, false), { id: 'agua-junta', step: 6, lid: true, group: G.tubos, chap: 'tubos', name: 'Junta do bocal, com anel de borracha', fn: 'Aqui o bocal sai do tubo para encher, com o tubo de cabeça para baixo.', on: 'agua-j90' });
+    path.push(V(x, yh, z2)); for (let i = 1; i <= 8; i++) path.push(arcPt(x, z2, yh + R, -0.5 * Math.PI + (0.25 * Math.PI * i) / 8));
+    outlets.agua = { mouth: m, dir, rimLow: m.y, elbowEnd: e, x, z0, path };
   }
-  const mw = unit('agua', TUBE_X.agua, TUBE_Z, 'água', `Até ${(Math.PI * ri * ri * D.pipe.len * 1000).toFixed(1).replace('.', ',')} L. Tire o tubo com o bocal, vire de cabeça para baixo, tire o bocal, encha pela ponta aberta, encaixe o bocal e vire: a água desce até o nível e para.`);
-  const mf = unit('racao', TUBE_X.racao, TUBE_Z, 'ração', 'Ração posta pelo tampão marrom; desce sozinha conforme o animal come.');
-  const waterY = yh + ri;
+  // ração: joelho 90° e colher horizontal, cortada na diagonal do alto do tubo, no joelho, até o fundo, na ponta
+  {
+    const x = TUBE_X.racao, { mk, path } = riser('racao', x, 'ração', 'A ração entra pelo tampão marrom e desce sozinha conforme o animal come.');
+    const SL = D.scoop.len, e = V(x, yh, z1);
+    mk(cutTube(e, V(0, 0, 1), V(0, 1, 0), ro, (a) => (SL * (1 - Math.cos(a))) / 2), { id: 'racao-boca', name: 'Colher da ração, cortada na diagonal', fn: `O corte desce ${SCOOP_DEG.toFixed(0)}°, menos que o ângulo em que a ração para: ela escorre até o meio da colher e para, à vista do animal, sem cair pela ponta.`, on: 'racao-j90' });
+    mk(ring(e, V(0, 0, 1)), { id: 'racao-aneis', name: 'Emenda da colher', fn: 'A colher encaixa no joelho.', on: 'racao-j90' });
+    outlets.racao = { mouth: V(x, yh, z1 + 0.09), x, z0, path, scoopStart: e.clone(), scoopEnd: e.clone().add(V(0, 0, SL)) };
+  }
+  const waterY = WATER_Y, mw = outlets.agua, mf = outlets.racao;
   const wc = mw.elbowEnd.clone().addScaledVector(mw.dir, Math.max(0, (waterY - mw.elbowEnd.y) / Math.SQRT1_2));
   const inner = (o, end, mat, id, name, fn) => {
     const curve = new THREE.CatmullRomCurve3([...o.path, end], false, 'centripetal');
     const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, ri * 0.985, 20, false), mat);
-    add(m, { id, group: G.tubos, chap: 'tubos', name, fn, on: 'dentro do tubo' });
+    add(m, { id, step: 6, lid: true, group: G.tubos, chap: 'tubos', name, fn, on: 'dentro do tubo' });
     return m;
   };
   inner(mw, wc.clone().addScaledVector(mw.dir, -0.01), M.water, 'agua-conteudo', 'Água dentro do tubo', 'O tubo vedado em cima segura a água; ela só desce quando o animal bebe.');
-  inner(mf, mf.mouth.clone().addScaledVector(mf.dir, -0.04), M.kibble, 'racao-conteudo', 'Ração dentro do tubo', 'Cerca de 3,6 L de ração por tubo, que descem conforme o animal come.');
+  inner(mf, V(mf.x, yh, z1 - 0.005), M.kibble, 'racao-conteudo', 'Ração dentro do tubo', 'Desce conforme o animal come.');
   const wsurf = new THREE.Mesh(new THREE.CircleGeometry(ri * 0.97, 32), M.water);
   wsurf.rotation.x = -Math.PI / 2; wsurf.scale.set(1, Math.SQRT2 * 0.97, 1); wsurf.position.copy(wc);
-  add(wsurf, { id: 'agua-nivel', group: G.tubos, chap: 'tubos', name: 'Nível da água na boca', fn: 'Para sozinho onde o ar consegue entrar no tubo.', on: 'líquido' });
-  const kib = new THREE.Mesh(new THREE.CircleGeometry(ri * 0.97, 32), M.kibble);
-  kib.rotation.x = -Math.PI / 2; kib.scale.set(1, Math.SQRT2 * 0.97, 1); kib.position.copy(mf.mouth.clone().add(V(0, -0.006, 0)));
-  add(kib, { id: 'racao-monte', group: G.tubos, chap: 'tubos', name: 'Ração na boca', fn: 'A colher segura a ração perto da borda, à vista do animal; o resto fica dentro do tubo.', on: 'grãos' });
-
-  // travessas atrás dos tubos, presas na divisória e na parede direita, com fitas perfuradas
-  const SZ = TUBE_Z - ro - 0.02;
-  for (const y of [0.22, 0.48]) {
-    add(rbox(X1 - t - DIV_X1, 0.05, 0.03, M.lumber[2], (DIV_X1 + X1 - t) / 2, FLOOR + y, SZ, 0.002), { id: `travessa${y}`, group: G.tubos, chap: 'tubos', name: 'Travessa dos tubos', fn: 'Sarrafo parafusado na divisória e na parede direita; os tubos ficam presos nele.', on: 'divisória e parede direita' });
-    for (const [id, x] of Object.entries(TUBE_X)) {
-      const strap = new THREE.Mesh(new THREE.TorusGeometry(ro + 0.003, 0.004, 6, 28), M.steel);
-      strap.rotation.x = Math.PI / 2; strap.position.set(x, FLOOR + y + 0.025, TUBE_Z);
-      add(strap, { id: `fita-${id}${y}`, group: G.tubos, chap: 'tubos', name: 'Cinta com fecho rápido', fn: 'Abraça o tubo e prende na travessa; abre à mão para tirar o tubo.', on: `${id}-tubo` });
+  add(wsurf, { id: 'agua-nivel', step: 6, lid: true, group: G.tubos, chap: 'tubos', name: 'Nível da água na boca', fn: 'Para sozinho onde o ar consegue entrar no tubo.', on: 'líquido' });
+  {   // ração na colher: a superfície desce no ângulo de repouso a partir do alto do joelho
+    const run = (2 * ri) / Math.tan((ASSUME.repose * Math.PI) / 180), N = 24, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const s = (i / N) * run, y = yh + ri - s * Math.tan((ASSUME.repose * Math.PI) / 180), dy = Math.max(-ri, Math.min(ri, y - yh)), w = Math.sqrt(Math.max(0, ri * ri - dy * dy)) * 0.97;
+      pos.push(mf.x - w, y, z1 + s, mf.x + w, y, z1 + s);
     }
+    for (let i = 0; i < N; i++) { const a = 2 * i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const uv = []; for (let i = 0; i <= N; i++) uv.push(0, i / N, 1, i / N); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    add(new THREE.Mesh(g, M.kibble), { id: 'racao-monte', step: 6, lid: true, group: G.tubos, chap: 'tubos', name: 'Ração na colher', fn: `Para sozinha a cerca de ${cm(run)} cm do joelho, quando encosta no fundo do tubo.`, on: 'grãos' });
+  }
+  // cintas em volta de cada tubo e do seu taco
+  for (const [id, x] of Object.entries(TUBE_X)) for (const [j, y] of D.holder.ys.entries()) {
+    const g = new THREE.Group(), yc = FLOOR + y + TA.w / 2;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(ro + 0.003, 0.004, 6, 28), M.steel); band.rotation.x = Math.PI / 2; band.position.set(x, yc, z0); g.add(band);
+    for (const s of [-1, 1]) g.add(rbox(0.008, 0.02, z0 - tacoZ + 0.01, M.steel, x + s * (ro + 0.003), yc - 0.01, (z0 + tacoZ) / 2, 0.001));
+    add(g, { id: `fita-${id}${j}`, step: 6, lid: true, group: G.tubos, chap: 'tubos', name: 'Cinta com fecho rápido', fn: 'Abraça o tubo e o taco. Abra as duas de um tubo para tirar só ele.', on: `${id}-tubo` });
   }
 
   // ---------- placa de animal comunitário ----------
@@ -426,35 +455,37 @@ export function buildStation() {
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.125, 0.006), [M.sign, M.sign, M.sign, M.sign, signMat, M.sign]);
   const SIGN_X = (dx0 + D.door.w + DIV_X0) / 2;
   sign.position.set(SIGN_X, FLOOR + 0.62, Z1 + 0.003);
-  add(sign, { id: 'placa', group: G.sinal, chap: 'telhado', name: 'Placa “Pet comunitário”', fn: 'Nome e contato do cuidador: a lei de São José dos Campos pede essa identificação.', on: 'frente' });
+  add(sign, { id: 'placa', step: 8, group: G.sinal, chap: 'telhado', name: 'Placa “Pet comunitário”', fn: 'Nome e contato do cuidador e a ração usada.', on: 'frente' });
   fadeable(sign, 'front');
 
   // ---------- vista separada, âncoras dos rótulos e medidas ----------
-  const explode = { [G.base]: V(0, -0.05, 0), [G.casa]: V(0, 0.08, 0), [G.telhado]: V(0, 0.32, 0), [G.tubos]: V(0.10, 0.05, 0.25), [G.sinal]: V(0, 0.08, 0.2) };
+  const explode = { [G.base]: V(0, -0.05, 0), [G.casa]: V(0, 0.08, 0), [G.telhado]: V(0, 0.32, 0), [G.tubos]: V(0.10, 0.05, 0.25), [G.tampa]: V(0, 0.05, -0.3), [G.sinal]: V(0, 0.08, 0.2) };
   for (const p of parts) p.base = p.mesh.position.clone();
-  const capY = yh + R - 0.01 + D.pipe.len + 0.02;
+  const capY = vy0 + len + 0.02;
   const frontEave = V(rx0 + 0.12, roofY(ROOF_Z[1] - 0.04) + D.roof.amp, ROOF_Z[1] - 0.04);
   const anchors = {
     piso: [V(X0 + 0.14, FLOOR, Z1), null],
-    bloco: [V(D.blockXs[0], B.h, D.blockZ + B.d / 2), 'bloco-0-frente'],
+    bloco: [V(D.blockXs[0] - 0.1, B.h * 0.5, D.blockZs[2] + B.d / 2), 'bloco-0-2'],
     porta: [V(dx0 + D.door.w / 2, FLOOR + dy0 + D.door.h, Z1 + 0.01), 'frente'],
     palha: [V(-0.5, FLOOR + 0.05, 0.12), 'palha'],
     interior: [V(-0.3, FLOOR + 0.5, Z0 + t), 'fundo'],
     divisoria: [V(D.box.div, FLOOR + 0.78, Z1 - t), 'divisoria'],
     verga: [V((DIV_X1 + X1) / 2, FLOOR + D.lintel, Z1), 'verga'],
-    tampa: [V((DIV_X1 + X1) / 2, FLOOR + 0.42, Z0), 'tampa'],
-    enchaAgua: [V(TUBE_X.agua, capY, TUBE_Z), 'agua-cap'],
-    junta: [V(TUBE_X.agua, yh + R + 0.02, TUBE_Z), 'agua-junta'],
-    enchaRacao: [V(TUBE_X.racao, capY, TUBE_Z), 'racao-cap'],
-    boca: [mf.mouth.clone().add(V(0.0, 0.0, 0.02)), 'racao-boca'],
-    agua: [mw.mouth.clone().add(V(0.0, 0.0, 0.02)), 'agua-boca'],
+    tampa: [V((DIV_X1 + X1) / 2, FLOOR + 0.6, Z0), 'tampa'],
+    puxador: [V(lidX0 + 0.11, FLOOR + 0.45, Z0 - 0.03), 'puxador0'],
+    tramela: [V(lidX1 - 0.015, FLOOR + LID_H - 0.02, Z0 - 0.012), 'tramela1'],
+    enchaAgua: [V(TUBE_X.agua, capY, z0), 'agua-cap'],
+    junta: [V(TUBE_X.agua, vy0, z0), 'agua-junta'],
+    enchaRacao: [V(TUBE_X.racao, capY, z0), 'racao-cap'],
+    boca: [mf.mouth.clone().add(V(0, ro, 0)), 'racao-boca'],
+    agua: [mw.mouth.clone().add(V(0, 0, 0.02)), 'agua-boca'],
+    taco: [V(TUBE_X.racao, FLOOR + D.holder.ys[1] + TA.w / 2, tacoZ), 'taco-racao1'],
     beiral: [frontEave, 'telha'],
     queda: [V(rx0 + 0.45, roofY(0.05) + D.roof.amp + THICK, 0.05), 'telha'],
     placa: [V(SIGN_X, FLOOR + 0.70, Z1), 'placa'],
     rampa: [V(RAMP.x0 + 0.62, 0.17, Z1 + RAMP.run * 0.45), 'rampa-tabua4'],
     rampaTopo: [V(RAMP.x0 + 0.2, FLOOR + PF, Z1 + 0.02), 'rampa-tabua0'],
     bandeja: [V((DIV_X1 + X1 - t) / 2, FLOOR + PF, Z1 - 0.2), 'piso-comida2'],
-    dobradica: [V(DIV_X1 + 0.08, FLOOR + 0.03, Z0 - 0.02), 'tampa'],
   };
   // linhas de cota: [início, fim, texto, direção do traço de chamada]
   const off = 0.14;
@@ -467,6 +498,6 @@ export function buildStation() {
   ];
   return {
     root, parts, explode, anchors, dims, fade, M, refreshSign: () => { if (signTex) { drawSign(); signTex.needsUpdate = true; } },
-    info: { yh, waterY, outlets, tubeX: TUBE_X, tubeZ: TUBE_Z, roJ, ri, ro, R, capY },
+    info: { yh, waterY, outlets, tubeX: TUBE_X, tubeZ: z0, roJ, ri, ro, R, capY },
   };
 }

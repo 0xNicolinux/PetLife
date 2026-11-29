@@ -10,14 +10,14 @@ const VFOV = 28;
 
 /** Pontos de vista: centro, raio do que cabe na tela e direção da câmera a partir do centro. */
 const VIEWS = {
-  inicio:    { c: [0.0, 0.62, 0.0], r: 1.5, d: [0.34, 0.4, 0.86] },
+  inicio:    { c: [0.0, 0.55, 0.3], r: 1.62, d: [0.34, 0.4, 0.86] },
   base:      { c: [0.0, 0.3, 0.05], r: 1.2, d: [0.5, 0.26, 0.82] },
   acesso:    { c: [-0.05, 0.2, 0.7], r: 0.95, d: [0.42, 0.34, 0.9] },
   abrigo:    { c: [-0.4, 0.55, 0.02], r: 0.72, d: [-0.12, 1.0, 0.5] },
   divisoria: { c: [0.05, 0.6, 0.0], r: 0.95, d: [0.72, 0.5, 0.5] },
   comida:    { c: [0.4, 0.58, 0.0], r: 0.7, d: [0.22, 0.6, 0.78] },
   tubos:     { c: [0.38, 0.6, -0.04], r: 0.56, d: [0.12, 0.3, 0.95] },
-  abastecer: { c: [0.38, 0.5, -0.45], r: 0.85, d: [0.1, 0.42, -0.9] },
+  abastecer: { c: [0.3, 0.45, -0.7], r: 1.0, d: [1.0, 0.42, -0.32] },
   telhado:   { c: [0.0, 1.0, 0.0], r: 1.05, d: [0.38, 0.58, 0.72] },
 };
 
@@ -39,20 +39,21 @@ export function initViewer(stage, chapters) {
   scene.add(S.root);
   if (document.fonts) document.fonts.ready.then(() => S.refreshSign());
 
-  // luz de estúdio claro: reflexo de ambiente, céu e chão frios e sol de um lado, com sombra suave
+  // luz para fundo escuro: reflexo de ambiente baixo, céu frio, chão quase preto e um sol de fim de tarde com sombra marcada
   const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.6; pm.dispose();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdd2d6, 0.9));
-  const sun = new THREE.DirectionalLight(0xfff3e2, 2.3);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.42; pm.dispose();
+  scene.add(new THREE.HemisphereLight(0xdfe7f0, 0x262b2f, 0.75));
+  const rim = new THREE.DirectionalLight(0x9fc4ff, 0.6); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const sun = new THREE.DirectionalLight(0xffefd8, 2.6);
   sun.position.set(2.6, 4.6, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 12 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 5; scene.add(sun);
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.2 }));
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.45 }));
   shade.rotation.x = -Math.PI / 2; shade.receiveShadow = true; scene.add(shade);
   {   // sombra de contato: escurece o chão colado nos blocos e no palete
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192;
     const c = cv.getContext('2d'); c.filter = 'blur(14px)'; c.fillStyle = '#000'; c.fillRect(56, 44, 144, 104);
-    const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.55, depthWrite: false }));
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.7, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.set(0, 0.002, 0.02); scene.add(blob);
   }
 
@@ -108,7 +109,7 @@ export function initViewer(stage, chapters) {
     for (const [a, b, , back] of S.dims) {
       pts.push(a, b, a, a.clone().addScaledVector(back, off * 0.8), b, b.clone().addScaledVector(back, off * 0.8));
     }
-    dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x17191c })));
+    dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xcfd4d8 })));
     const lay = $('#callouts');
     for (const [a, b, text] of S.dims) {
       const el = document.createElement('span'); el.className = 'dim'; el.textContent = text; lay.appendChild(el);
@@ -213,10 +214,15 @@ export function initViewer(stage, chapters) {
     if (Math.abs(inside - (st.inside ? 1 : 0)) < 0.004) inside = st.inside ? 1 : 0;
     setOpacity(S.fade.roof, 1 - inside); setOpacity(S.fade.front, 1 - inside); setOpacity(S.fade.forro, 1 - inside);
     setOpacity(S.fade.pvc, 1 - 0.8 * inside, -1);
-    for (const p of S.parts) p.mesh.position.copy(p.base).addScaledVector(S.explode[p.meta.group], ex);
-    openAmt += ((st.open ? 1 : 0) - openAmt) * Math.min(1, dt * 4);
+    openAmt += ((st.open ? 1 : 0) - openAmt) * Math.min(1, dt * 2.2);
     if (Math.abs(openAmt - (st.open ? 1 : 0)) < 0.004) openAmt = st.open ? 1 : 0;
-    byId.tampa.mesh.rotation.x = -openAmt * 1.5;
+    // a tampa sobe 3 cm e depois recua, levando os dois tubos; as tramelas giram antes
+    const ease = (x) => x * x * (3 - 2 * x), lift = 0.03 * ease(Math.min(1, openAmt * 2.5)), back = -0.62 * ease(Math.max(0, (openAmt - 0.4) / 0.6));
+    for (const p of S.parts) {
+      p.mesh.position.copy(p.base).addScaledVector(S.explode[p.meta.group], ex);
+      if (p.meta.lid) { p.mesh.position.y += lift; p.mesh.position.z += back; }
+      if (/^tramela/.test(p.meta.id)) p.mesh.rotation.z = (p.meta.id.endsWith('0') ? 1 : -1) * Math.min(1, openAmt * 3) * Math.PI / 2;
+    }
     dimGroup.visible = st.dims;
     if (fly) {
       const k = 1 - Math.exp(-dt * 4.5);

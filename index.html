@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PetLife: abrigo, água e ração para animais de rua</title>
 <meta name="description" content="Projeto aberto de uma estação com abrigo, água e ração para animais de rua, feita com palete, telha e cano de PVC. Medidas, contas, modelo 3D e adaptação à sua região.">
-<meta name="theme-color" content="#f4f5f6">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1b1f22">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -25,7 +25,7 @@
 <header class="top">
   <a class="mark" href="#inicio" aria-label="PetLife, início"><img src="./favicon.svg" alt="" width="30" height="30"><span>PetLife</span></a>
   <nav aria-label="Seções">
-    <a href="#estacao">A estação</a><a href="#contas">Contas</a><a href="#racao">Qual ração</a><a href="#regiao">Sua cidade</a><a href="#local">Onde instalar</a><a href="#ideias">Outras ideias</a><a href="#materiais">Materiais</a><a href="#montagem">Montagem</a><a href="#estado">Estado</a>
+    <a href="#estacao">A estação</a><a href="#montar">Montar</a><a href="#contas">Contas</a><a href="#regiao">Sua cidade</a><a href="#cuidados">Cuidados</a><a href="#ideias">Outras ideias</a><a href="#estado">Estado</a>
   </nav>
   <a class="join" href="#ajudar">Participe</a>
 </header>
@@ -33,7 +33,7 @@
 <main id="conteudo">
 <section class="walk" id="estacao" aria-label="A estação, peça por peça">
   <div class="stage" id="stage" role="group" aria-label="Modelo 3D da estação" aria-describedby="stage-desc">
-    <p class="sr" id="stage-desc">Modelo 3D de um volume do tamanho de um palete sobre seis blocos de concreto. À esquerda, o abrigo, com porta pequena na frente e palha no chão. No meio, uma divisória. À direita, um compartimento fechado dos lados, atrás e em cima, com dois tubos de PVC lado a lado, um para água e outro para ração, com as bocas na parte de baixo. Um telhado de duas telhas cobre tudo e cai para o fundo. O texto ao lado descreve cada parte, e todas as medidas estão na seção de contas.</p>
+    <p class="sr" id="stage-desc">Modelo 3D de um volume do tamanho de um palete sobre seis blocos de concreto. À esquerda, o abrigo, com porta pequena na frente e palha no chão. No meio, uma divisória. À direita, um compartimento fechado dos lados e em cima, com dois tubos de PVC presos na tampa de trás, um para água e outro para ração, com as bocas embaixo, viradas para a frente. Um telhado de duas telhas cobre tudo e cai para o fundo. O texto ao lado descreve cada parte, e todas as medidas estão na seção de contas.</p>
     <div class="callouts" id="callouts" aria-hidden="true"></div>
     <div class="tools" role="group" aria-label="Como ver o modelo">
       <button type="button" id="t-in" aria-pressed="false">Por dentro</button>
@@ -53,50 +53,66 @@
   <div class="steps" id="chapters">
     <article class="chap on hero" id="inicio" data-chap="inicio" aria-labelledby="h1">
       <h1 id="h1">Abrigo, água e ração para animais de rua, num só volume.</h1>
-      <p class="lede">Um palete, duas telhas e um cano de PVC. O abrigo fica de um lado, a comida e a água do outro, com uma divisória no meio. Sem eletricidade e sem bomba.</p>
+      <p class="lede">Um palete, duas telhas e um cano de PVC. O abrigo fica de um lado, a comida e a água do outro. Os tubos saem por trás, presos na tampa, para trocar por outros cheios. Sem eletricidade e sem bomba.</p>
       <dl class="facts">
-        <div><dt>Estado</dt><dd>Projeto aberto, nunca montado</dd></div>
+        <div><dt>Estado</dt><dd>Ideia em projeto. Ninguém montou nem testou ainda</dd></div>
         <div><dt>Região</dt><dd>Serve a qualquer lugar: você confere o clima da sua cidade</dd></div>
         <div><dt>Licença</dt><dd>Texto e desenhos CC BY-SA 4.0, código MIT</dd></div>
       </dl>
-      <p class="actions"><a class="btn" href="#regiao">Conferir para a minha cidade</a><a class="btn ghost" href="#contas">Ver as contas</a></p>
+      <p class="actions"><a class="btn" href="#montar">Ver a montagem em 3D</a><a class="btn ghost" href="#regiao">Conferir para a minha cidade</a></p>
       <p class="scrollcue">Role a página: o modelo mostra cada parte.</p>
     </article>
   </div>
 </section>
 
-<section class="sec" id="porque" aria-labelledby="h-porque">
+<section class="sec alt" id="porque" aria-labelledby="h-porque">
   <div class="wrap grid">
     <header class="sec-h"><h2 id="h-porque">Os abrigos não dão conta. O cuidado acontece na rua.</h2></header>
     <div class="sec-b">
       <p class="big">Cerca de <b>4,8 milhões</b> de cães e gatos vivem em situação de vulnerabilidade no Brasil, segundo o Instituto Pet Brasil. Cerca de <b>201 mil</b> estão com ONGs e protetores independentes: 92% gatos e 8% cães <a class="cite" data-cite="cnn"></a>.</p>
       <p>Muita gente já alimenta os animais do próprio bairro. Comedouros e bebedouros de cano de PVC já são usados por câmaras municipais, polícia e grupos de voluntários. A estação parte deles e acrescenta o abrigo.</p>
-      <ul class="proof" id="proof"></ul>
+      <details class="fold"><summary>Onde isso já acontece</summary><ul class="proof" id="proof"></ul></details>
     </div>
+  </div>
+</section>
+
+<section class="sec" id="montar" aria-labelledby="h-montar">
+  <div class="wrap">
+    <header class="wide-h"><h2 id="h-montar">Monte em 3D, passo a passo</h2><p class="lead">Nove passos, na ordem da obra. Cada um põe as peças no lugar e diz o que usar. Ninguém montou ainda: se algo não encaixar na prática, conte para o projeto.</p></header>
+    <div class="asm">
+      <div class="asm-stage" id="asm-stage" role="img" aria-label="Modelo 3D da estação sendo montada"><p class="nogl" id="asm-nogl" hidden>O 3D não abriu neste navegador. O texto ao lado descreve cada passo.</p></div>
+      <div class="asm-panel" aria-live="polite">
+        <p class="asm-count" id="asm-count">Passo 1 de 9</p>
+        <h3 id="asm-title"></h3>
+        <p id="asm-text"></p>
+        <h4>Peças do passo</h4>
+        <ul class="asm-pieces" id="asm-pieces"></ul>
+        <h4>Ferramentas</h4>
+        <p class="asm-tools" id="asm-tools"></p>
+      </div>
+      <div class="asm-ctl" role="group" aria-label="Controle da montagem">
+        <button type="button" id="asm-prev">Passo anterior</button>
+        <button type="button" id="asm-next" class="btn">Próximo passo</button>
+        <button type="button" id="asm-play" aria-pressed="false">Montar sozinho</button>
+      </div>
+    </div>
+    <ol class="asm-rail" id="asm-rail" aria-label="Passos da montagem"></ol>
+    <details class="fold" id="pecas"><summary>Lista completa de peças</summary>
+      <p class="note">Sem preços, porque variam de uma região para outra.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Tabela de peças"><table class="bom stack" id="bom"><caption class="sr">Peças da estação</caption><thead><tr><th scope="col">Peça</th><th scope="col">Quantidade</th><th scope="col">Uso</th></tr></thead><tbody></tbody></table></div>
+    </details>
   </div>
 </section>
 
 <section class="sec alt" id="contas" aria-labelledby="h-eng">
   <div class="wrap">
-    <header class="wide-h"><h2 id="h-eng">As contas por trás de cada medida</h2><p class="lead">Cada número sai da mesma planilha que gera o modelo 3D. O que ainda é estimativa leva essa marca e precisa ser medido na primeira estação.</p></header>
+    <header class="wide-h"><h2 id="h-eng">As contas por trás de cada medida</h2><p class="lead">Cada número sai do mesmo arquivo que gera o modelo 3D, e testes automáticos conferem o modelo contra as contas. O que é estimativa leva essa marca e precisa ser medido na primeira estação.</p></header>
     <div class="eng">
       <figure class="fig-water">
         <svg id="siphon" viewBox="0 0 360 320" role="img" aria-labelledby="siphon-t"><title id="siphon-t">Corte do bebedouro: o tampão fechado mantém vácuo no alto do tubo, e a água para no nível em que o ar consegue entrar</title></svg>
-        <figcaption>Por que o bebedouro não transborda: com o tampão vedado, a pressão do ar segura a coluna de água. Ela só desce quando o animal bebe e o nível na boca baixa o bastante para entrar uma bolha de ar.</figcaption>
+        <figcaption>Com o tampão vedado, a pressão do ar segura a coluna de água. Ela só desce quando o animal bebe e o nível baixa o bastante para entrar uma bolha de ar.</figcaption>
       </figure>
       <div class="scroll" tabindex="0" role="region" aria-label="Tabela de contas"><table class="calc stack" id="calc"><caption class="sr">Contas da estação</caption><thead><tr><th scope="col">O que</th><th scope="col">Valor</th><th scope="col">Como chegamos lá</th></tr></thead><tbody></tbody></table></div>
-    </div>
-  </div>
-</section>
-
-<section class="sec" id="racao" aria-labelledby="h-racao">
-  <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-racao">Qual ração pôr</h2><p class="lead" id="racao-lead"></p></header>
-    <div class="sec-b">
-      <ul class="racao-list" id="racao-pontos"></ul>
-      <h3 class="sub">Para quem vai cuidar da estação</h3>
-      <ul class="routine" id="racao-cuidador"></ul>
-      <p class="note">Esta seção não é orientação veterinária. Em dúvida sobre a dieta de um animal, procure um veterinário.</p>
     </div>
   </div>
 </section>
@@ -136,23 +152,37 @@
   </div>
 </section>
 
-<section class="sec" id="local" aria-labelledby="h-local">
+<section class="sec alt" id="cuidados" aria-labelledby="h-cuidados">
   <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-local">Onde instalar e como proteger</h2><p class="lead" id="local-lead"></p></header>
-    <div class="sec-b">
-      <h3 class="sub">Escolha do lugar</h3>
-      <ul class="routine" id="local-onde"></ul>
-      <h3 class="sub">Vândalos e veneno</h3>
-      <p class="note-top" id="local-risco"></p>
-      <ul class="routine" id="local-seg"></ul>
-      <h3 class="sub">Se acontecer</h3>
-      <ul class="routine" id="local-acao"></ul>
-      <p class="note">Esta seção não é orientação jurídica nem veterinária. Procure a polícia, a prefeitura ou um veterinário.</p>
+    <header class="sec-h"><h2 id="h-cuidados">Cuidados</h2><p class="lead">Sem um responsável, não instale. A lei de São José dos Campos exige tutor cadastrado <a class="cite" data-cite="sjc"></a> e o projeto de Serra exige termo de compromisso dos voluntários <a class="cite" data-cite="serra"></a>.</p></header>
+    <div class="sec-b folds">
+      <details class="fold" id="racao" open><summary>Qual ração pôr</summary>
+        <p class="lead" id="racao-lead"></p>
+        <ul class="racao-list" id="racao-pontos"></ul>
+        <ul class="routine" id="racao-cuidador"></ul>
+        <p class="note">Não é orientação veterinária. Em dúvida, procure um veterinário.</p>
+      </details>
+      <details class="fold" id="rotina"><summary>Rotina de cuidado</summary>
+        <p class="note">Rotina proposta, ainda não testada numa estação montada.</p>
+        <ul class="routine" id="routine"></ul>
+      </details>
+      <details class="fold" id="local"><summary>Onde instalar</summary>
+        <p class="lead" id="local-lead"></p>
+        <ul class="routine" id="local-onde"></ul>
+      </details>
+      <details class="fold"><summary>Vândalos e veneno</summary>
+        <p id="local-risco"></p>
+        <ul class="routine" id="local-seg"></ul>
+      </details>
+      <details class="fold"><summary>Se acontecer</summary>
+        <ul class="routine" id="local-acao"></ul>
+        <p class="note">Não é orientação jurídica nem veterinária. Procure a polícia, a prefeitura ou um veterinário.</p>
+      </details>
     </div>
   </div>
 </section>
 
-<section class="sec alt" id="ideias" aria-labelledby="h-caminhos">
+<section class="sec" id="ideias" aria-labelledby="h-caminhos">
   <div class="wrap">
     <header class="wide-h"><h2 id="h-caminhos">Outras ideias que o projeto estudou</h2><p class="lead" id="caminhos-why"></p></header>
     <div class="ideas3d" id="ideas3d">
@@ -167,31 +197,11 @@
       </div>
     </div>
     <p class="note idea-note">Os modelos de módulos separados e de eletrônica são esquemas. Só as medidas que os documentos do projeto trazem estão certas: piso do abrigo a 33 cm, telha de 1,22 × 1,10 m sobre calços de 10 cm, cano de descarte de 100 mm × 40 cm, cavalete de 28 cm, bombona de 50 L e balde de 20 L. As demais proporções, incluindo a altura das paredes, as caixas, os sensores e o painel solar, são aproximadas.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Comparação entre as três ideias"><table class="paths" id="paths"></table></div>
+    <details class="fold"><summary>Comparar as três ideias</summary><div class="scroll" tabindex="0" role="region" aria-label="Comparação entre as três ideias"><table class="paths" id="paths"></table></div></details>
   </div>
 </section>
 
-<section class="sec" id="materiais" aria-labelledby="h-mat">
-  <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-mat">Lista de materiais</h2><p class="lead">Sem preços, porque variam de uma região para outra. Cote nas lojas da sua cidade.</p></header>
-    <div class="sec-b"><div class="scroll" tabindex="0" role="region" aria-label="Tabela de materiais"><table class="bom stack" id="bom"><caption class="sr">Materiais da estação</caption><thead><tr><th scope="col">Peça</th><th scope="col">Quantidade</th><th scope="col">Uso</th></tr></thead><tbody></tbody></table></div></div>
-  </div>
-</section>
-
-<section class="sec alt" id="montagem" aria-labelledby="h-mont">
-  <div class="wrap grid">
-    <header class="sec-h"><h2 id="h-mont">Montagem em oito passos</h2><p class="lead">Serra circular com disco de vídea para a telha, furadeira ou parafusadeira, trena, nível, luvas, máscara e óculos.</p></header>
-    <div class="sec-b">
-      <ol class="steps-list" id="steps-list"></ol>
-      <h3 class="sub">Rotina de cuidado</h3>
-      <p class="note-top">Rotina proposta. Ainda não foi testada numa estação montada.</p>
-      <ul class="routine" id="routine"></ul>
-      <p class="note">Sem um responsável, não instale. A lei de São José dos Campos exige tutor cadastrado <a class="cite" data-cite="sjc"></a> e o projeto de Serra exige termo de compromisso dos voluntários <a class="cite" data-cite="serra"></a>.</p>
-    </div>
-  </div>
-</section>
-
-<section class="sec" id="estado" aria-labelledby="h-estado">
+<section class="sec alt" id="estado" aria-labelledby="h-estado">
   <div class="wrap grid">
     <header class="sec-h"><h2 id="h-estado">O que está pronto e o que falta</h2></header>
     <div class="sec-b"><div class="status" id="status"></div></div>
