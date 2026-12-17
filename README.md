@@ -1,5 +1,7 @@
 # PetLife
 
+**[🐾 Ver a estação em 3D](https://petlife-sand.vercel.app)**
+
 Projeto aberto de uma estação com abrigo, comida e água para animais de rua, feita com palete PBR, telha e cano de PVC. Os dois tubos, de água e de ração, ficam presos na tampa de trás: tirar a tampa leva os dois, e dá para trocar só um. A página mostra a estação em 3D, ensina a montagem passo a passo em 3D, traz as contas e a lista de peças (sem preços) e busca o clima da sua cidade (NASA POWER) para conferir a estação.
 
 > **Estado:** projeto digital. Nenhuma estação foi montada ainda. Os valores marcados como estimativa precisam ser medidos na primeira estação montada, e a instalação precisa de um cuidador responsável e de avaliação veterinária.
